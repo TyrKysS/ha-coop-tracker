@@ -48,7 +48,7 @@ model při tréninku neviděl, vyjdou přesně 4 slepice na bidle v 91 % snímk�
   zveřejněním přidat snímky z jiných kurníků nebo dodávat původní model.
 
 ### 4. Zveřejnění
-- Hotové obrazy v GHCR místo sestavování u uživatele, ikona, angličtina v UI, licence.
+- Hotové obrazy v GHCR místo sestavování u uživatele, ikona.
 - Podle zájmu: více zón a více kamer.
 
 ### 5. Oči v infračerveném světle

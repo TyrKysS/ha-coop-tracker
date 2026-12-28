@@ -12,7 +12,7 @@ from aiohttp import web
 
 from . import homeassistant
 from .detector import Detector
-from .output import ALL_OPTIONS, HELPER_NAME, HelperOutput
+from .output import HELPER_NAMES, OPTIONS, HelperOutput, helper_language
 from .settings import Settings
 from .tracker import Tracker
 
@@ -61,15 +61,23 @@ async def choices(request: web.Request) -> web.Response:
     return web.json_response(
         {
             "cameras": await homeassistant.cameras(http),
-            "helpers": await homeassistant.helpers(http, ALL_OPTIONS),
+            "helpers": await homeassistant.helpers(
+                http, lambda options: helper_language(options) is not None
+            ),
         }
     )
 
 
 async def create_helper(request: web.Request) -> web.Response:
     http = request.app[HTTP]
-    entity_id = await homeassistant.create_helper(http, HELPER_NAME, ALL_OPTIONS)
-    return web.json_response({"id": entity_id, "name": HELPER_NAME})
+    language = request.query.get("language", "en")
+    if language not in OPTIONS:
+        raise web.HTTPBadRequest
+    name = HELPER_NAMES[language]
+    entity_id = await homeassistant.create_helper(
+        http, name, list(OPTIONS[language].values())
+    )
+    return web.json_response({"id": entity_id, "name": name})
 
 
 async def put_settings(request: web.Request) -> web.Response:

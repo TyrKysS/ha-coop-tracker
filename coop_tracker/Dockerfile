@@ -15,6 +15,7 @@ COPY coop ./coop
 CMD ["python", "-m", "coop"]
 
 LABEL \
+    org.opencontainers.image.licenses="Apache-2.0" \
     io.hass.version="${BUILD_VERSION}" \
     io.hass.type="app" \
     io.hass.arch="${BUILD_ARCH}"

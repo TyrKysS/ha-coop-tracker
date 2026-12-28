@@ -10,6 +10,7 @@ from coop.logic import (
     one_box_per_hen,
     roost_state,
 )
+from coop.output import OPTIONS, helper_language
 from coop.settings import Settings, load, save
 
 ZONE = (0.0, 0.0, 0.5, 0.5)
@@ -72,6 +73,12 @@ def test_debounce_ignores_flicker():
 def test_settings_reject(bad):
     with pytest.raises(ValueError):
         Settings.parse(bad)
+
+
+def test_helper_language():
+    for language, texts in OPTIONS.items():
+        assert helper_language(["extra", *texts.values()]) == language
+        assert helper_language(list(texts.values())[1:]) is None
 
 
 def test_settings_roundtrip(tmp_path):

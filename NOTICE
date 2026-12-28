@@ -1,0 +1,6 @@
+Coop Tracker
+Copyright 2026 TyrKysS
+
+This product includes a detection model derived from D-FINE
+(https://github.com/Peterande/D-FINE), licensed under the Apache License 2.0.
+See coop_tracker/model/NOTICE.md for details and changes.

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="cs">
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Coop Tracker</title>
@@ -11,6 +11,7 @@
   main { max-width:1200px; margin:auto; display:grid; gap:16px; grid-template-columns:minmax(0,1fr) 320px; align-items:start; }
   @media (max-width:860px) { main { grid-template-columns:minmax(0,1fr); } }
   section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; }
+  #lang { float:right; width:auto; margin:0 0 0 12px; padding:4px 6px; }
   #state { font-size:20px; font-weight:600; }
   #counts, small { color:var(--dim); }
   #stage { position:relative; margin-top:12px; background:#000; border-radius:6px; overflow:hidden; min-height:200px; }
@@ -33,32 +34,33 @@
 </style>
 <main>
   <section>
+    <select id="lang" aria-label="Language / Jazyk"><option value="cs">Čeština</option><option value="en">English</option></select>
     <div id="state">…</div>
     <div id="counts"></div>
     <div id="stage">
       <img id="img" alt="" hidden>
       <svg id="svg" viewBox="0 0 1 1" preserveAspectRatio="none"></svg>
-      <p id="empty">Vyberte kameru a uložte nastavení.</p>
+      <p id="empty"></p>
     </div>
-    <small>Tažením po obrazu nakreslete oblast bidla. Zeleně jsou slepice v zóně, oranžově mimo ni.</small>
+    <small data-t="hint"></small>
     <p class="warn" id="camerr" hidden></p>
     <p class="warn" id="helperr" hidden></p>
   </section>
   <section>
     <form id="form">
-      <label>Kamera<select name="camera"></select></label>
-      <label>Kam zapisovat stav<select name="helper"></select>
-        <small>Helper typu Rozbalovací nabídka s hodnotami Všechny na bidle, Část na bidle, Žádná na bidle a Neznámý.</small></label>
-      <button type="button" id="create" class="second">Vytvořit helper</button>
-      <label>Počet slepic<input name="expected" type="number" min="0" max="200" required>
-        <small>0 = neznámý. Pak „všechny“ znamená všechny, které kamera právě vidí.</small></label>
-      <label>Citlivost detekce: <output id="thr"></output><input name="threshold" type="range" min="0.1" max="0.9" step="0.05">
-        <small>Nižší hodnota najde víc slepic, ale i víc omylů.</small></label>
-      <label>Část slepice v zóně: <output id="ovl"></output><input name="min_overlap" type="range" min="0.1" max="1" step="0.05"></label>
-      <label>Interval kontroly (s)<input name="interval" type="number" min="2" max="3600" required></label>
-      <label>Potvrzení změny<input name="checks" type="number" min="1" max="60" required>
-        <small>Kolik shodných kontrol za sebou změní stav.</small></label>
-      <button id="save" disabled>Uložit</button>
+      <label><span data-t="camera"></span><select name="camera"></select></label>
+      <label><span data-t="helper"></span><select name="helper"></select>
+        <small data-t="helperHint"></small></label>
+      <button type="button" id="create" class="second" data-t="create"></button>
+      <label><span data-t="expected"></span><input name="expected" type="number" min="0" max="200" required>
+        <small data-t="expectedHint"></small></label>
+      <label><span data-t="threshold"></span>: <output id="thr"></output><input name="threshold" type="range" min="0.1" max="0.9" step="0.05">
+        <small data-t="thresholdHint"></small></label>
+      <label><span data-t="overlap"></span>: <output id="ovl"></output><input name="min_overlap" type="range" min="0.1" max="1" step="0.05"></label>
+      <label><span data-t="interval"></span><input name="interval" type="number" min="2" max="3600" required></label>
+      <label><span data-t="checks"></span><input name="checks" type="number" min="1" max="60" required>
+        <small data-t="checksHint"></small></label>
+      <button id="save" data-t="save" disabled></button>
       <p id="msg" role="status"></p>
     </form>
   </section>
@@ -66,7 +68,95 @@
 <script>
 const $ = id => document.getElementById(id), form = $('form'), svg = $('svg');
 const NUM = ['expected', 'threshold', 'min_overlap', 'interval', 'checks'];
-const STATES = { all: 'Všechny slepice jsou na bidle', some: 'Na bidle je jen část slepic', none: 'Na bidle není žádná slepice' };
+const TEXTS = {
+  cs: {
+    hint: 'Tažením po obrazu nakreslete oblast bidla. Zeleně jsou slepice v zóně, oranžově mimo ni.',
+    camera: 'Kamera',
+    helper: 'Kam zapisovat stav',
+    helperHint: 'Helper typu Rozbalovací nabídka s hodnotami Všechny na bidle, Část na bidle, Žádná na bidle a Neznámý, nebo s jejich anglickou verzí.',
+    create: 'Vytvořit helper',
+    expected: 'Počet slepic',
+    expectedHint: '0 = neznámý. Pak „všechny“ znamená všechny, které kamera právě vidí.',
+    threshold: 'Citlivost detekce',
+    thresholdHint: 'Nižší hodnota najde víc slepic, ale i víc omylů.',
+    overlap: 'Část slepice v zóně',
+    interval: 'Interval kontroly (s)',
+    checks: 'Potvrzení změny',
+    checksHint: 'Kolik shodných kontrol za sebou změní stav.',
+    save: 'Uložit',
+    saved: 'Uloženo',
+    choose: '– vyberte –',
+    all: 'Všechny slepice jsou na bidle',
+    some: 'Na bidle je jen část slepic',
+    none: 'Na bidle není žádná slepice',
+    detecting: 'Zjišťuji stav…',
+    noCamera: 'Není vybraná kamera',
+    noZone: 'Nakreslete zónu bidla',
+    offline: 'Doplněk neodpovídá',
+    counts: (inside, visible, time) => `V zóně ${inside}, vidím ${visible}. Poslední kontrola ${time}`,
+    start: 'Vyberte kameru a uložte nastavení.',
+    waiting: 'Čekám na obraz z kamery…',
+    cameraError: e => 'Chyba kamery: ' + e,
+    noHelper: 'Není vybraný helper, stav se do Home Assistantu nezapisuje.',
+    helperError: e => 'Zápis do helperu selhal: ' + e,
+    missing: 'helper neexistuje',
+    options: 'helperu chybí některá z hodnot',
+    created: 'Helper vytvořen, teď nastavení uložte.',
+    createFailed: e => 'Helper nelze vytvořit: ' + e,
+    saveFailed: e => 'Uložení selhalo: ' + e,
+    listFailed: e => 'Kamery a helpery nelze načíst: ' + e,
+  },
+  en: {
+    hint: 'Drag over the picture to mark the roost. Hens in the zone are green, the others orange.',
+    camera: 'Camera',
+    helper: 'Write the state to',
+    helperHint: 'A Dropdown helper with the options All on roost, Some on roost, None on roost and Unknown, or with their Czech version.',
+    create: 'Create helper',
+    expected: 'Number of hens',
+    expectedHint: '0 = unknown. "All" then means all that the camera can see right now.',
+    threshold: 'Detection threshold',
+    thresholdHint: 'A lower value finds more hens but makes more mistakes.',
+    overlap: 'Part of the hen in the zone',
+    interval: 'Check interval (s)',
+    checks: 'Confirmations',
+    checksHint: 'How many equal results in a row change the state.',
+    save: 'Save',
+    saved: 'Saved',
+    choose: '– choose –',
+    all: 'All hens are on the roost',
+    some: 'Only some hens are on the roost',
+    none: 'No hen is on the roost',
+    detecting: 'Detecting…',
+    noCamera: 'No camera selected',
+    noZone: 'Mark the roost in the picture',
+    offline: 'The app is not responding',
+    counts: (inside, visible, time) => `${inside} in the zone, ${visible} visible. Last check ${time}`,
+    start: 'Choose a camera and save the settings.',
+    waiting: 'Waiting for the camera…',
+    cameraError: e => 'Camera error: ' + e,
+    noHelper: 'No helper is selected, so the state is not written to Home Assistant.',
+    helperError: e => 'Writing to the helper failed: ' + e,
+    missing: 'the helper does not exist',
+    options: 'the helper lacks some of the options',
+    created: 'Helper created. Now save the settings.',
+    createFailed: e => 'The helper could not be created: ' + e,
+    saveFailed: e => 'Saving failed: ' + e,
+    listFailed: e => 'Cameras and helpers could not be loaded: ' + e,
+  },
+};
+let lang = 'en', t = TEXTS.en, last = null;
+function setLanguage(code) {
+  lang = TEXTS[code] ? code : 'en'; t = TEXTS[lang];
+  document.documentElement.lang = $('lang').value = lang;
+  document.querySelectorAll('[data-t]').forEach(e => e.textContent = t[e.dataset.t]);
+  for (const k of ['camera', 'helper']) form[k].options[0].text = t.choose;
+  $('msg').textContent = '';
+  if (last) apply(last);
+}
+$('lang').onchange = e => {
+  try { localStorage.setItem('coop-language', e.target.value); } catch { /* storage may be blocked */ }
+  setLanguage(e.target.value);
+};
 let zone = null, hens = [], seq = -1, loaded = false, dirty = false, drag = null, saves = 0;
 
 function rect(b, cls) {
@@ -103,6 +193,7 @@ svg.onpointerup = svg.onpointercancel = e => {
 };
 
 function apply(s) {
+  last = s;
   if (!loaded || !dirty) {
     for (const k of ['camera', 'helper']) {
       if (![...form[k].options].some(o => o.value === s.settings[k])) form[k].add(new Option(s.settings[k], s.settings[k]));
@@ -114,17 +205,17 @@ function apply(s) {
   }
   hens = s.hens;
   const inside = hens.filter(h => h.inside).length;
-  $('state').textContent = !s.settings.camera ? 'Není vybraná kamera'
-    : !s.settings.zone ? 'Nakreslete zónu bidla' : STATES[s.state] || 'Zjišťuji stav…';
+  $('state').textContent = !s.settings.camera ? t.noCamera
+    : !s.settings.zone ? t.noZone : t[s.state] || t.detecting;
   $('state').className = s.state === 'all' ? 'ok' : '';
   $('counts').textContent = s.checked_at
-    ? `V zóně ${inside}, vidím ${hens.length}. Poslední kontrola ${new Date(s.checked_at * 1000).toLocaleTimeString('cs')}` : '';
-  $('camerr').hidden = !s.error; $('camerr').textContent = s.error ? 'Chyba kamery: ' + s.error : '';
+    ? t.counts(inside, hens.length, new Date(s.checked_at * 1000).toLocaleTimeString(lang)) : '';
+  $('camerr').hidden = !s.error; $('camerr').textContent = s.error ? t.cameraError(s.error) : '';
   $('helperr').hidden = !!s.settings.helper && !s.helper_error;
-  $('helperr').textContent = s.settings.helper ? 'Zápis do helperu selhal: ' + s.helper_error
-    : 'Není vybraný helper, stav se do Home Assistantu nezapisuje.';
+  $('helperr').textContent = !s.settings.helper ? t.noHelper
+    : s.helper_error ? t.helperError(t[s.helper_error.code] || s.helper_error.text) : '';
   $('img').hidden = !s.has_frame; $('empty').hidden = s.has_frame;
-  if (!s.has_frame && s.settings.camera) $('empty').textContent = 'Čekám na obraz z kamery…';
+  $('empty').textContent = s.settings.camera ? t.waiting : t.start;
   if (s.has_frame && s.seq !== seq) { seq = s.seq; $('img').src = 'api/frame?' + seq; }
   draw();
 }
@@ -134,7 +225,7 @@ async function poll() {
     const s = await (await fetch('api/status')).json();
     if (before === saves) apply(s); // otherwise it may predate the save
   }
-  catch { $('state').textContent = 'Doplněk neodpovídá'; $('state').className = ''; }
+  catch { $('state').textContent = t.offline; $('state').className = ''; }
   setTimeout(poll, 2000);
 }
 form.oninput = touch;
@@ -146,27 +237,30 @@ form.onsubmit = async e => {
     const r = await fetch('api/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const s = await r.json();
     if (!r.ok) throw Error(s.error);
-    saves++; dirty = false; $('msg').textContent = 'Uloženo'; apply(s);
-  } catch (err) { $('msg').textContent = 'Uložení selhalo: ' + err.message; $('save').disabled = false; }
+    saves++; dirty = false; $('msg').textContent = t.saved; apply(s);
+  } catch (err) { $('msg').textContent = t.saveFailed(err.message); $('save').disabled = false; }
 };
 $('create').onclick = async () => {
   $('create').disabled = true;
   try {
-    const r = await fetch('api/helper', { method: 'POST' }), h = await r.json();
+    const r = await fetch('api/helper?language=' + lang, { method: 'POST' }), h = await r.json();
     if (!r.ok) throw Error(h.error);
     form.helper.add(new Option(h.name, h.id)); form.helper.value = h.id; touch();
-    $('msg').textContent = 'Helper vytvořen, teď nastavení uložte.';
-  } catch (err) { $('msg').textContent = 'Helper nelze vytvořit: ' + err.message; }
+    $('msg').textContent = t.created;
+  } catch (err) { $('msg').textContent = t.createFailed(err.message); }
   $('create').disabled = false;
 };
 (async () => {
-  for (const k of ['camera', 'helper']) form[k].add(new Option('– vyberte –', ''));
+  for (const k of ['camera', 'helper']) form[k].add(new Option('', ''));
+  let saved = null;
+  try { saved = localStorage.getItem('coop-language'); } catch { /* storage may be blocked */ }
+  setLanguage(saved || (/^(cs|sk)/i.test(navigator.language) ? 'cs' : 'en'));
   try {
     const r = await fetch('api/choices'), list = await r.json();
     if (!r.ok) throw Error(list.error);
     list.cameras.forEach(c => form.camera.add(new Option(c.name, c.id)));
     list.helpers.forEach(h => form.helper.add(new Option(h.name, h.id)));
-  } catch (err) { $('msg').textContent = 'Kamery a helpery nelze načíst: ' + err.message; }
+  } catch (err) { $('msg').textContent = t.listFailed(err.message); }
   poll();
 })();
 </script>

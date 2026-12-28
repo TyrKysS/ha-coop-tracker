@@ -1,5 +1,7 @@
 # Coop Tracker
 
+**English** | [Čeština](README.cs.md)
+
 A Home Assistant app (formerly called an add-on) that watches a camera in a chicken coop
 and tells you whether the hens are on the roost.
 
@@ -13,6 +15,7 @@ and tells you whether the hens are on the roost.
 - [Limitations](#limitations)
 - [Troubleshooting](#troubleshooting)
 - [Development](#development)
+- [Licence and credits](#licence-and-credits)
 
 ## What it is
 
@@ -50,14 +53,16 @@ camera in HA ──snapshot──> hen detector ──> zone and count ──> c
    wrong detection does not trigger anything.
 5. The state is written to a dropdown helper (`input_select`).
 
-The app creates the helper with Czech values. Use them exactly as written:
+| English helper | Czech helper | Meaning |
+| --- | --- | --- |
+| `All on roost` | `Všechny na bidle` | All hens are in the zone |
+| `Some on roost` | `Část na bidle` | At least one hen is in the zone, but not all |
+| `None on roost` | `Žádná na bidle` | No hen is in the zone |
+| `Unknown` | `Neznámý` | The camera or the app is not working, or the state is still being determined |
 
-| Value | Meaning |
-| --- | --- |
-| `Všechny na bidle` | All hens are in the zone |
-| `Část na bidle` | At least one hen is in the zone, but not all |
-| `Žádná na bidle` | No hen is in the zone |
-| `Neznámý` | Unknown: the camera or the app is not working, or the state is still being determined |
+The app creates the helper in the language you are using at that moment. Switching the web
+interface to another language later does not change the values, so your automations keep
+working.
 
 "All" is deliberately strict, because it may close a door. The camera must see no hen
 outside the zone, and the zone must contain at least as many hens as you entered.
@@ -91,13 +96,14 @@ around that. Neither has been tested with this project yet.
 
 ## Setup
 
-Open the web interface of the app. It is in Czech; the names below are the ones you see.
+Open the web interface of the app. It follows the language of your browser, and you can
+switch between English and Czech in the top corner.
 
-1. **Kamera** – choose the camera.
-2. **Vytvořit helper** – click to create the helper, or choose your own under *Kam zapisovat
-   stav*. Only dropdown helpers that contain all four values are listed.
-3. **Počet slepic** – enter the number of hens.
-4. **Uložit** – save, and wait for the picture to appear.
+1. Choose the **Camera**.
+2. Click **Create helper**, or choose your own under *Write the state to*. Only dropdown
+   helpers that contain all four values in one language are listed.
+3. Enter the **Number of hens**.
+4. **Save**, and wait for the picture to appear.
 5. Drag a rectangle around the roost and save again. Include the whole bodies of the hens,
    not just the perch.
 
@@ -105,11 +111,11 @@ Hens inside the zone have a green box, the others an orange one.
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| Počet slepic | 0 | Number of hens. 0 means unknown, and "all" then only means *all that the camera can see right now* |
-| Citlivost detekce | 50 % | Minimum confidence. A lower value finds more hens but makes more mistakes |
-| Část slepice v zóně | 50 % | How much of a hen's box must be inside the zone |
-| Interval kontroly | 10 s | Time between checks |
-| Potvrzení změny | 3 | Number of equal results in a row needed to change the state |
+| Number of hens | 0 | Number of hens. 0 means unknown, and "all" then only means *all that the camera can see right now* |
+| Detection threshold | 50 % | Minimum confidence. A lower value finds more hens but makes more mistakes |
+| Part of the hen in the zone | 50 % | How much of a hen's box must be inside the zone |
+| Check interval | 10 s | Time between checks |
+| Confirmations | 3 | Number of equal results in a row needed to change the state |
 
 **If you control a door, always enter the number of hens.** With 0 the app cannot know that
 a hen is missing from the picture.
@@ -122,22 +128,22 @@ sunset. The template condition checks that the value is fresh:
 ```yaml
 triggers:
   - trigger: state
-    entity_id: input_select.slepice_na_bidle
-    to: "Všechny na bidle"
+    entity_id: input_select.hens_on_roost
+    to: "All on roost"
     for: "00:10:00"
 conditions:
   - condition: sun
     after: sunset
   - condition: template
     value_template: >
-      {{ now() - states.input_select.slepice_na_bidle.last_reported < timedelta(minutes=3) }}
+      {{ now() - states.input_select.hens_on_roost.last_reported < timedelta(minutes=3) }}
 actions:
   - action: cover.close_cover
     target:
       entity_id: cover.coop_door
 ```
 
-The app writes `Neznámý` when the camera fails and when the app is stopped normally. If it
+The app writes `Unknown` when the camera fails and when the app is stopped normally. If it
 crashes or loses power, the last value stays in the helper. The app therefore repeats the
 value about once a minute, and `last_reported` shows how old it is.
 
@@ -162,24 +168,23 @@ the case when "all" does not come in time.
 - **Night vision is untested.** The app has not been tried with an infrared camera.
 - **One camera and one zone.** The zone is a rectangle.
 - **Hens are not told apart.** The app counts them but does not know which one is which.
-- **Czech only.** The web interface and the helper values are not translated yet.
 
 ## Troubleshooting
 
 | Problem | What to do |
 | --- | --- |
-| Hens have no box | Lower *Citlivost detekce*, check focus and light |
+| Hens have no box | Lower *Detection threshold*, check focus and light |
 | The state never reaches "all" | Check the number of hens, and that the zone covers their whole bodies |
-| The state changes slowly | It waits for several equal results, by default 3 × 10 s. Reduce the interval or *Potvrzení změny* |
-| Writing to the helper failed (*Zápis do helperu selhal*) | The helper was deleted or lacks one of the values. Create a new one and save |
+| The state changes slowly | It waits for several equal results, by default 3 × 10 s. Reduce *Check interval* or *Confirmations* |
+| Writing to the helper failed | The helper was deleted or lacks one of the values. Create a new one and save |
 
 ## Development
 
 | Path | Contents |
 | --- | --- |
 | `coop_tracker/` | The app itself |
-| `coop_tracker/DOCS.md` | Documentation shown in Home Assistant (Czech) |
-| `tools/` | Testing on video and training |
+| `coop_tracker/DOCS.md` | Documentation shown in Home Assistant (English and Czech) |
+| `tools/` | Testing on video and training (Czech messages) |
 | `tests/` | Unit tests |
 | `docs/PLAN.md` | Decisions and future plans (Czech) |
 
@@ -235,9 +240,10 @@ do not leave it running on a shared network.
 Increase `version` in `coop_tracker/config.yaml` and describe the change in `CHANGELOG.md`.
 Home Assistant offers an update only when the version changes.
 
-## Credits
+## Licence and credits
+
+Copyright 2026 TyrKysS. Licensed under the [Apache License 2.0](LICENSE), the same licence
+that Home Assistant uses.
 
 The detector is based on [D-FINE](https://github.com/Peterande/D-FINE) trained on
 Objects365, licensed under Apache-2.0. See the [model notice](coop_tracker/model/NOTICE.md).
-
-The project itself has no licence yet.
