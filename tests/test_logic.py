@@ -61,6 +61,7 @@ def test_debounce_ignores_flicker():
     [
         [],
         {"camera": "light.x"},
+        {"helper": "input_boolean.x"},
         {"camera": "camera.x/../../config"},
         {"zone": [0, 0, 2, 1]},
         {"zone": [0.5, 0.5, 0.2, 0.2]},

@@ -3,7 +3,7 @@
 ## Architektura
 
 ```
-kamera v HA ──snímek──> detektor (D-FINE, ONNX) ──> zóna + počet ──> potvrzení ──> MQTT ──> senzory v HA
+kamera v HA ──snímek──> detektor (D-FINE, ONNX) ──> zóna + počet ──> potvrzení ──> helper v HA ──> vaše automatizace
                                                         ▲
                                       webové UI v HA (ingress): kamera, zóna, prahy
 ```
@@ -14,14 +14,15 @@ kamera v HA ──snímek──> detektor (D-FINE, ONNX) ──> zóna + počet 
 | D-FINE-M / Objects365 | Zná přímo třídu „Chicken“, kterou COCO nemá; licence Apache-2.0 |
 | ONNX Runtime na CPU | Běží na x86 i Raspberry Pi bez akcelerátoru |
 | Model uložený v repozitáři | Instalace funguje i u soukromého repozitáře |
-| MQTT discovery | Vznikne zařízení se senzory, které přežije restart HA |
+| Výstup do helperu (rozbalovací nabídka) | Žádný další doplněk; hodnota přežije restart HA |
+| Žádná pravidla v doplňku | Doplněk jen hlásí, kde slepice jsou. Zbytek patří do automatizací |
 | Stavy se vylučují (`all`/`some`/`none`) | Jednoznačné spouštění automatizací |
-| Výpadek kamery = `unavailable` | Porucha se nesmí tvářit jako „žádná slepice“ |
+| Výpadek kamery = `Neznámý` | Porucha se nesmí tvářit jako „žádná slepice“ |
 
 ## Fáze
 
 ### 1. Základ (0.1.0, hotovo)
-Kamera, kreslení zóny, detekce, tři stavy, senzory v HA.
+Kamera, kreslení zóny, detekce, tři stavy a výstup do HA.
 
 ### 2. Ověření ve skutečném kurníku
 Největší neznámá. Model byl vyzkoušen jen na několika veřejných fotografiích a na

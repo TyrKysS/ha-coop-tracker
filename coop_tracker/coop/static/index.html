@@ -25,6 +25,7 @@
   input, select, button { font:inherit; width:100%; margin-top:4px; padding:8px; border-radius:6px; border:1px solid var(--line); background:var(--bg); color:var(--fg); }
   input[type=range] { padding:0; }
   button { background:var(--accent); color:var(--card); border:0; font-weight:600; cursor:pointer; }
+  button.second { background:none; color:var(--accent); border:1px solid var(--accent); margin:0 0 14px; }
   button:disabled { opacity:.45; cursor:default; }
   .warn { color:var(--warn); margin:8px 0 0; }
   .ok { color:var(--ok); }
@@ -41,11 +42,14 @@
     </div>
     <small>Tažením po obrazu nakreslete oblast bidla. Zeleně jsou slepice v zóně, oranžově mimo ni.</small>
     <p class="warn" id="camerr" hidden></p>
-    <p class="warn" id="mqtterr" hidden>MQTT není připojeno, stav se do Home Assistantu neposílá. Nainstalujte doplněk Mosquitto broker a integraci MQTT.</p>
+    <p class="warn" id="helperr" hidden></p>
   </section>
   <section>
     <form id="form">
       <label>Kamera<select name="camera"></select></label>
+      <label>Kam zapisovat stav<select name="helper"></select>
+        <small>Helper typu Rozbalovací nabídka s hodnotami Všechny na bidle, Část na bidle, Žádná na bidle a Neznámý.</small></label>
+      <button type="button" id="create" class="second">Vytvořit helper</button>
       <label>Počet slepic<input name="expected" type="number" min="0" max="200" required>
         <small>0 = neznámý. Pak „všechny“ znamená všechny, které kamera právě vidí.</small></label>
       <label>Citlivost detekce: <output id="thr"></output><input name="threshold" type="range" min="0.1" max="0.9" step="0.05">
@@ -77,6 +81,7 @@ function draw() {
 function labels() {
   $('thr').value = Math.round(form.threshold.value * 100) + ' %';
   $('ovl').value = Math.round(form.min_overlap.value * 100) + ' %';
+  $('create').hidden = !!form.helper.value;
 }
 function touch() { dirty = true; $('save').disabled = false; $('msg').textContent = ''; labels(); }
 
@@ -99,9 +104,10 @@ svg.onpointerup = svg.onpointercancel = e => {
 
 function apply(s) {
   if (!loaded || !dirty) {
-    if (![...form.camera.options].some(o => o.value === s.settings.camera))
-      form.camera.add(new Option(s.settings.camera || '– vyberte –', s.settings.camera));
-    form.camera.value = s.settings.camera;
+    for (const k of ['camera', 'helper']) {
+      if (![...form[k].options].some(o => o.value === s.settings[k])) form[k].add(new Option(s.settings[k], s.settings[k]));
+      form[k].value = s.settings[k];
+    }
     NUM.forEach(k => form[k].value = s.settings[k]);
     if (!drag) zone = s.settings.zone;
     labels(); loaded = true;
@@ -114,7 +120,9 @@ function apply(s) {
   $('counts').textContent = s.checked_at
     ? `V zóně ${inside}, vidím ${hens.length}. Poslední kontrola ${new Date(s.checked_at * 1000).toLocaleTimeString('cs')}` : '';
   $('camerr').hidden = !s.error; $('camerr').textContent = s.error ? 'Chyba kamery: ' + s.error : '';
-  $('mqtterr').hidden = s.mqtt;
+  $('helperr').hidden = !!s.settings.helper && !s.helper_error;
+  $('helperr').textContent = s.settings.helper ? 'Zápis do helperu selhal: ' + s.helper_error
+    : 'Není vybraný helper, stav se do Home Assistantu nezapisuje.';
   $('img').hidden = !s.has_frame; $('empty').hidden = s.has_frame;
   if (!s.has_frame && s.settings.camera) $('empty').textContent = 'Čekám na obraz z kamery…';
   if (s.has_frame && s.seq !== seq) { seq = s.seq; $('img').src = 'api/frame?' + seq; }
@@ -132,7 +140,7 @@ async function poll() {
 form.oninput = touch;
 form.onsubmit = async e => {
   e.preventDefault(); $('save').disabled = true; saves++;
-  const body = { camera: form.camera.value, zone };
+  const body = { camera: form.camera.value, helper: form.helper.value, zone };
   NUM.forEach(k => body[k] = Number(form[k].value));
   try {
     const r = await fetch('api/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -141,13 +149,24 @@ form.onsubmit = async e => {
     saves++; dirty = false; $('msg').textContent = 'Uloženo'; apply(s);
   } catch (err) { $('msg').textContent = 'Uložení selhalo: ' + err.message; $('save').disabled = false; }
 };
-(async () => {
-  form.camera.add(new Option('– vyberte –', ''));
+$('create').onclick = async () => {
+  $('create').disabled = true;
   try {
-    const r = await fetch('api/cameras'), list = await r.json();
+    const r = await fetch('api/helper', { method: 'POST' }), h = await r.json();
+    if (!r.ok) throw Error(h.error);
+    form.helper.add(new Option(h.name, h.id)); form.helper.value = h.id; touch();
+    $('msg').textContent = 'Helper vytvořen, teď nastavení uložte.';
+  } catch (err) { $('msg').textContent = 'Helper nelze vytvořit: ' + err.message; }
+  $('create').disabled = false;
+};
+(async () => {
+  for (const k of ['camera', 'helper']) form[k].add(new Option('– vyberte –', ''));
+  try {
+    const r = await fetch('api/choices'), list = await r.json();
     if (!r.ok) throw Error(list.error);
-    list.forEach(c => form.camera.add(new Option(c.name, c.id)));
-  } catch (err) { $('msg').textContent = 'Seznam kamer nelze načíst: ' + err.message; }
+    list.cameras.forEach(c => form.camera.add(new Option(c.name, c.id)));
+    list.helpers.forEach(h => form.helper.add(new Option(h.name, h.id)));
+  } catch (err) { $('msg').textContent = 'Kamery a helpery nelze načíst: ' + err.message; }
   poll();
 })();
 </script>

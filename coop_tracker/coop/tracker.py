@@ -12,7 +12,7 @@ from PIL import UnidentifiedImageError
 from . import homeassistant, settings
 from .detector import Detector
 from .logic import Debouncer, Detection, in_zone, roost_state
-from .mqtt import Publisher
+from .output import HelperOutput
 
 log = logging.getLogger(__name__)
 MAX_FAILURES = 3  # failed snapshots in a row before the result becomes unavailable
@@ -24,16 +24,17 @@ class Tracker:
         path: Path,
         detector: Detector,
         http: aiohttp.ClientSession,
-        publisher: Publisher,
+        output: HelperOutput,
     ) -> None:
         self._path = path
         self._detector = detector
         self._http = http
-        self._publisher = publisher
+        self._output = output
         self._wake = asyncio.Event()
         self._debounce = Debouncer()
         self._failures = 0
         self.settings = settings.load(path)
+        output.use(self.settings.helper)
         self.frame: bytes | None = None
         self.detections: list[Detection] = []
         self.seq = 0
@@ -45,9 +46,10 @@ class Tracker:
         if new.camera != self.settings.camera:
             self.frame, self.detections, self.checked_at = None, [], None
         self.settings = new
+        self._output.use(new.helper)
         self._debounce.reset()
         self._failures = 0
-        self._publisher.publish(None)
+        self._output.publish(None)
         self._wake.set()
 
     def _hens(self) -> list[dict[str, Any]]:
@@ -70,7 +72,7 @@ class Tracker:
             "has_frame": self.frame is not None,
             "checked_at": self.checked_at,
             "error": self.error,
-            "mqtt": self._publisher.connected,
+            "helper_error": self._output.error,
         }
 
     async def run(self) -> None:
@@ -96,7 +98,7 @@ class Tracker:
             log.warning("Camera %s: %s", s.camera, self.error)
             if self._failures >= MAX_FAILURES:
                 self._debounce.reset()
-                self._publisher.publish(None)
+                self._output.publish(None)
             return
         if s is not self.settings:
             return  # settings changed meanwhile, this result is no longer valid
@@ -117,6 +119,4 @@ class Tracker:
             return
         if state != previous:
             log.info("Roost state: %s", state)
-        self._publisher.publish(
-            {"roost": state, "hens_in_zone": inside, "hens_visible": len(found)}
-        )
+        self._output.publish(state)

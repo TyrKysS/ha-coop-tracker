@@ -1,70 +1,225 @@
 # Coop Tracker
 
-Doplněk (aplikace) pro Home Assistant. Sleduje kameru v kurníku a hlásí, zda jsou
-slepice na bidle. Vše běží lokálně, obraz neopouští váš Home Assistant.
+A Home Assistant app (formerly called an add-on) that watches a camera in a chicken coop
+and tells you whether the hens are on the roost.
 
-| Stav `sensor.coop_tracker_roost` | Význam |
+- [What it is](#what-it-is)
+- [What it is good for](#what-it-is-good-for)
+- [How it works](#how-it-works)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Setup](#setup)
+- [Using the result](#using-the-result)
+- [Limitations](#limitations)
+- [Troubleshooting](#troubleshooting)
+- [Development](#development)
+
+## What it is
+
+In the evening hens go to roost on their own. Before you close the coop door or turn off
+the light, you want to know that all of them are really there. A timer or a light sensor
+cannot tell you that, but a camera can.
+
+Coop Tracker finds the hens in the camera picture, compares their position with a zone you
+draw around the roost, and writes one of four values to a helper in Home Assistant.
+
+**The goal is to answer one question reliably: where are the hens?** The app contains no
+rules and controls nothing. What happens next is up to your own automations in Home
+Assistant or Node-RED.
+
+Everything runs locally. Pictures are processed in memory on your Home Assistant machine
+and are not sent anywhere.
+
+## What it is good for
+
+- Close the coop door once all hens are on the roost.
+- Dim or turn off the light after they have settled.
+- Get a notification when a hen is still missing after dark.
+- See in the history when the hens go to roost each day.
+
+## How it works
+
+```
+camera in HA ──snapshot──> hen detector ──> zone and count ──> confirmation ──> helper in HA ──> your automations
+```
+
+1. Every few seconds the app takes a snapshot from a camera entity in Home Assistant.
+2. A neural network finds the hens and puts a box around each of them.
+3. A hen counts as roosting when enough of its box lies inside your zone.
+4. A new state has to be seen several times in a row before it is accepted, so a single
+   wrong detection does not trigger anything.
+5. The state is written to a dropdown helper (`input_select`).
+
+The app creates the helper with Czech values. Use them exactly as written:
+
+| Value | Meaning |
 | --- | --- |
-| `all` | všechny slepice jsou v zóně |
-| `some` | v zóně je aspoň jedna, ale ne všechny |
-| `none` | v zóně není žádná |
-| `unavailable` | kamera nebo doplněk nefunguje, výsledek není znám |
+| `Všechny na bidle` | All hens are in the zone |
+| `Část na bidle` | At least one hen is in the zone, but not all |
+| `Žádná na bidle` | No hen is in the zone |
+| `Neznámý` | Unknown: the camera or the app is not working, or the state is still being determined |
 
-Další senzory: `hens_in_zone` a `hens_visible` (počty).
+"All" is deliberately strict, because it may close a door. The camera must see no hen
+outside the zone, and the zone must contain at least as many hens as you entered.
 
-Návod k použití je v [DOCS.md](coop_tracker/DOCS.md), další vývoj v [plánu](docs/PLAN.md).
+## Requirements
 
-## Instalace
+- Home Assistant OS or Supervised, on `amd64` or `aarch64`
+- A camera that is already available in Home Assistant as a `camera` entity
+- A view of the whole roost, ideally from above, with enough light
 
-Potřebujete Home Assistant OS (nebo Supervised) na `amd64` či `aarch64`, kameru
-přidanou v HA a doplněk Mosquitto broker s integrací MQTT.
+No MQTT broker, cloud account or graphics card is needed.
 
-1. **Nastavení → Aplikace (Doplňky) → Obchod → ⋮ → Repozitáře**
-2. Vložte `https://github.com/TyrKysS/ha-coop-tracker`
-3. Nainstalujte **Coop Tracker** a spusťte ho. První sestavení trvá několik minut.
+## Installation
 
-### Dokud je repozitář soukromý
+1. In Home Assistant open **Settings → Apps** (Add-ons in older versions) **→ store → ⋮ →
+   Repositories**.
+2. Add `https://github.com/TyrKysS/ha-coop-tracker`.
+3. Install **Coop Tracker** and start it. The first build takes several minutes.
 
-Home Assistant se k soukromému repozitáři bez přihlášení nedostane. Možnosti:
+### While this repository is private
 
-- **Token v adrese.** Na GitHubu vytvořte *fine-grained token* jen pro tento
-  repozitář s právem *Contents: Read-only* a vložte
-  `https://TyrKysS:TOKEN@github.com/TyrKysS/ha-coop-tracker`.
-  Token se v HA uloží čitelně, proto mu nedávejte širší práva.
-- **Ruční kopie.** Složku `coop_tracker` nakopírujte přes Sambu do sdílené složky
-  pro lokální doplňky (`addons`). Objeví se v obchodě mezi lokálními.
+Home Assistant cannot read a private repository without credentials. There are two ways
+around that. Neither has been tested with this project yet.
 
-## Vyzkoušení na videu, bez Home Assistantu
+- **Token in the URL.** Create a *fine-grained personal access token* limited to this
+  repository with *Contents: Read-only* permission, and add
+  `https://TyrKysS:TOKEN@github.com/TyrKysS/ha-coop-tracker`. Home Assistant stores the
+  token in readable form, so do not give it any other permissions.
+- **Manual copy.** Copy the `coop_tracker` folder to the `addons` share, for example over
+  Samba. It appears in the store among the local apps.
+
+## Setup
+
+Open the web interface of the app. It is in Czech; the names below are the ones you see.
+
+1. **Kamera** – choose the camera.
+2. **Vytvořit helper** – click to create the helper, or choose your own under *Kam zapisovat
+   stav*. Only dropdown helpers that contain all four values are listed.
+3. **Počet slepic** – enter the number of hens.
+4. **Uložit** – save, and wait for the picture to appear.
+5. Drag a rectangle around the roost and save again. Include the whole bodies of the hens,
+   not just the perch.
+
+Hens inside the zone have a green box, the others an orange one.
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| Počet slepic | 0 | Number of hens. 0 means unknown, and "all" then only means *all that the camera can see right now* |
+| Citlivost detekce | 50 % | Minimum confidence. A lower value finds more hens but makes more mistakes |
+| Část slepice v zóně | 50 % | How much of a hen's box must be inside the zone |
+| Interval kontroly | 10 s | Time between checks |
+| Potvrzení změny | 3 | Number of equal results in a row needed to change the state |
+
+**If you control a door, always enter the number of hens.** With 0 the app cannot know that
+a hen is missing from the picture.
+
+## Using the result
+
+This example closes the door when all hens have been on the roost for ten minutes after
+sunset. The template condition checks that the value is fresh:
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: input_select.slepice_na_bidle
+    to: "Všechny na bidle"
+    for: "00:10:00"
+conditions:
+  - condition: sun
+    after: sunset
+  - condition: template
+    value_template: >
+      {{ now() - states.input_select.slepice_na_bidle.last_reported < timedelta(minutes=3) }}
+actions:
+  - action: cover.close_cover
+    target:
+      entity_id: cover.coop_door
+```
+
+The app writes `Neznámý` when the camera fails and when the app is stopped normally. If it
+crashes or loses power, the last value stays in the helper. The app therefore repeats the
+value about once a minute, and `last_reported` shows how old it is.
+
+In Node-RED, use an *events: state* node on the same helper.
+
+## Limitations
+
+**Do not rely on the app as the only protection of your animals.** Compare the counts with
+reality for several evenings before you let it control a door, and add a notification for
+the case when "all" does not come in time.
+
+- **Trained on one coop.** The detector was fine-tuned on 138 pictures from a single coop,
+  with four brown hens, one camera above them and one day of artificial light. Expect worse
+  results with other breeds, camera angles or lighting. On unrelated photos it makes more
+  mistakes than the original model.
+- **Counting is not perfect.** In a part of the recording that was left out of training, a
+  trial model counted all four hens squeezed together on the roost correctly in 91 % of
+  frames. The original model managed 39 %. The released model was then trained on all the
+  pictures, so there is no independent measurement of it yet.
+- **Mistakes go both ways.** Hens that sit close together may be counted as one, and one
+  hen may occasionally be counted twice.
+- **Night vision is untested.** The app has not been tried with an infrared camera.
+- **One camera and one zone.** The zone is a rectangle.
+- **Hens are not told apart.** The app counts them but does not know which one is which.
+- **Czech only.** The web interface and the helper values are not translated yet.
+
+## Troubleshooting
+
+| Problem | What to do |
+| --- | --- |
+| Hens have no box | Lower *Citlivost detekce*, check focus and light |
+| The state never reaches "all" | Check the number of hens, and that the zone covers their whole bodies |
+| The state changes slowly | It waits for several equal results, by default 3 × 10 s. Reduce the interval or *Potvrzení změny* |
+| Writing to the helper failed (*Zápis do helperu selhal*) | The helper was deleted or lacks one of the values. Create a new one and save |
+
+## Development
+
+| Path | Contents |
+| --- | --- |
+| `coop_tracker/` | The app itself |
+| `coop_tracker/DOCS.md` | Documentation shown in Home Assistant (Czech) |
+| `tools/` | Testing on video and training |
+| `tests/` | Unit tests |
+| `docs/PLAN.md` | Decisions and future plans (Czech) |
+
+Install the dependencies with [uv](https://docs.astral.sh/uv/) and run the tests:
 
 ```sh
 uv venv -p 3.13 .venv
-uv pip install -r coop_tracker/requirements.txt 'opencv-python>=5'
-.venv/bin/python tools/preview.py video.mp4      # nebo 0 = webkamera, rtsp://…
-```
-
-Zónu nakreslíte tažením myši přímo do obrazu. Mezerník pozastaví video, `+`/`-` mění
-práh detekce, `c` smaže zónu, `q` ukončí. S `--expected 5` zadáte počet slepic.
-Náhled ukazuje okamžitý stav, doplněk navíc čeká na několik shodných kontrol.
-
-## Snímky pro dotrénování
-
-```sh
-.venv/bin/python tools/dataset.py prepare video.mp4 --hens 4
-.venv/bin/python tools/dataset.py check
-```
-
-První příkaz vybere snímky a předkreslí rámečky, druhý je ukáže ke kontrole.
-Snímky zůstávají ve složce `data/`, kterou git ignoruje.
-
-## Vývoj
-
-```sh
-uv venv -p 3.13 .venv
-uv pip install -r coop_tracker/requirements.txt pytest
+uv pip install -r coop_tracker/requirements.txt pytest 'opencv-python>=5'
 .venv/bin/pytest
 ```
 
-Spuštění mimo HA, proti vaší instanci (token vytvoříte v HA ve svém profilu):
+### Try it on a video
+
+No Home Assistant is needed. The source can be a video file, a webcam number or a stream URL:
+
+```sh
+.venv/bin/python tools/preview.py video.mp4 --expected 4
+```
+
+Drag to draw the zone, press space to pause, `+` / `-` to change the threshold, `c` to clear
+the zone and `q` to quit.
+
+### Train on your own coop
+
+```sh
+.venv/bin/python tools/dataset.py prepare video.mp4 --hens 4   # choose frames, suggest boxes
+.venv/bin/python tools/dataset.py check                        # correct the boxes by hand
+
+uv run --python 3.13 --with torch,torchvision,transformers,scipy,opencv-python,pillow,numpy \
+  tools/train.py --out data/model
+uv run --python 3.13 --with torch,torchvision,transformers,onnx,onnxscript,pillow \
+  tools/export_model.py data/model
+```
+
+The last command replaces the model in the app. Pictures and trained weights stay in `data/`,
+which git ignores.
+
+### Run the app outside Home Assistant
+
+It connects to your Home Assistant with a long-lived access token from your profile:
 
 ```sh
 cd coop_tracker && mkdir -p ../data
@@ -72,9 +227,17 @@ COOP_DEV=1 DATA_DIR=../data HA_URL=http://homeassistant.local:8123 \
   SUPERVISOR_TOKEN=... ../.venv/bin/python -m coop
 ```
 
-UI pak běží na http://localhost:8099. `COOP_DEV` vypíná kontrolu přístupu, v síti
-ho nenechávejte zapnutý. MQTT nastavíte v `data/options.json` (`mqtt_host` atd.).
+The web interface is then at http://localhost:8099. `COOP_DEV` turns off access control, so
+do not leave it running on a shared network.
 
-Při vydání zvyšte `version` v `coop_tracker/config.yaml`, jinak HA aktualizaci nenabídne.
+### Release
 
-Model: D-FINE-M / Objects365, Apache-2.0, viz [NOTICE](coop_tracker/model/NOTICE.md).
+Increase `version` in `coop_tracker/config.yaml` and describe the change in `CHANGELOG.md`.
+Home Assistant offers an update only when the version changes.
+
+## Credits
+
+The detector is based on [D-FINE](https://github.com/Peterande/D-FINE) trained on
+Objects365, licensed under Apache-2.0. See the [model notice](coop_tracker/model/NOTICE.md).
+
+The project itself has no licence yet.

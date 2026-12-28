@@ -2,16 +2,16 @@
 
 ## Nastavení
 
-1. Nainstalujte a spusťte **Mosquitto broker** a přidejte integraci **MQTT**.
-2. Spusťte Coop Tracker a otevřete jeho webové rozhraní.
-3. Vyberte kameru a uložte.
-4. Tažením po obrazu nakreslete obdélník kolem bidla. Slepice sedí *nad* bidlem,
-   zóna proto musí zahrnout i jejich těla.
-5. Zadejte počet slepic a uložte.
+1. Spusťte Coop Tracker a otevřete jeho webové rozhraní.
+2. Vyberte kameru.
+3. Klikněte na **Vytvořit helper**, nebo vyberte vlastní. V nabídce jsou jen helpery typu
+   *Rozbalovací nabídka*, které mají přesně tyto hodnoty: `Všechny na bidle`,
+   `Část na bidle`, `Žádná na bidle`, `Neznámý`.
+4. Zadejte počet slepic a uložte.
+5. Až se objeví obraz, tažením nakreslete obdélník kolem bidla a znovu uložte. Zóna musí
+   zahrnout celá těla slepic, ne jen samotné bidlo.
 
-V HA se objeví zařízení **Coop Tracker** se třemi senzory.
-
-## Kdy je stav `all`
+## Kdy nastane `Všechny na bidle`
 
 Všechny podmínky musí platit zároveň:
 
@@ -19,13 +19,13 @@ Všechny podmínky musí platit zároveň:
 - mimo zónu kamera žádnou nevidí,
 - v zóně je aspoň zadaný počet slepic (pokud není 0).
 
-S počtem 0 znamená `all` jen „všechny, které kamera právě vidí“. Slepice mimo záběr
+S počtem 0 znamená `Všechny na bidle` jen „všechny, které kamera právě vidí“. Slepice mimo záběr
 se nepozná. **Pokud podle stavu zavíráte dvířka, počet vždy vyplňte.**
 
 Slepice natěsnané na bidle se překrývají a model jich může napočítat méně. Stav pak
-zůstane `some`. Pomůže kamera zepředu nebo shora a nižší práh citlivosti.
+zůstane `Část na bidle`. Pomůže kamera zepředu nebo shora a nižší práh citlivosti.
 
-Občas se naopak jedna slepice započítá dvakrát, takže `all` může nastat, i když jedna
+Občas se naopak jedna slepice započítá dvakrát, takže `Všechny na bidle` může nastat, i když jedna
 chybí. Před použitím k zavírání dvířek proto několik večerů kontrolujte počty v UI.
 
 ## Příklad automatizace
@@ -33,8 +33,8 @@ chybí. Před použitím k zavírání dvířek proto několik večerů kontrolu
 ```yaml
 triggers:
   - trigger: state
-    entity_id: sensor.coop_tracker_roost
-    to: "all"
+    entity_id: input_select.slepice_na_bidle
+    to: "Všechny na bidle"
     for: "00:10:00"
 conditions:
   - condition: sun
@@ -45,12 +45,24 @@ actions:
       entity_id: cover.kurnik_dvirka
 ```
 
-Doporučujeme přidat i upozornění, když po setmění stav `all` do určité doby nenastane.
+Doporučujeme přidat i upozornění, když po setmění stav `Všechny na bidle` do určité doby nenastane.
+
+## Když doplněk přestane běžet
+
+Při výpadku kamery i při řádném zastavení doplněk zapíše `Neznámý`. Pokud ale spadne celý
+naráz, v helperu zůstane poslední hodnota. Doplněk ji proto aspoň jednou za minutu
+zapisuje znovu a stáří zápisu lze přidat jako podmínku automatizace:
+
+```yaml
+- condition: template
+  value_template: >
+    {{ now() - states.input_select.slepice_na_bidle.last_reported < timedelta(minutes=3) }}
+```
 
 ## Potíže
 
-- **MQTT není připojeno:** zkontrolujte, že Mosquitto běží. Vlastní broker zadejte
-  na kartě Konfigurace.
+- **Zápis do helperu selhal:** helper byl nejspíš smazán nebo mu chybí některá hodnota.
+  Vytvořte nový a uložte nastavení.
 - **Slepice nejsou označené:** snižte práh citlivosti, zkontrolujte ostrost a přisvícení.
 - **Stav se mění pomalu:** změna se projeví až po několika shodných kontrolách
   (výchozí 3 × 10 s).

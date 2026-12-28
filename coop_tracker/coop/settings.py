@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -12,6 +13,7 @@ from .logic import Box
 @dataclass(frozen=True)
 class Settings:
     camera: str = ""
+    helper: str = ""  # input_select that receives the result
     zone: Box | None = None
     expected: int = 0  # 0 = flock size unknown
     interval: int = 10  # seconds between checks
@@ -33,11 +35,13 @@ class Settings:
                 raise ValueError(f"{key} must be between {low} and {high}")
             return kind(value)
 
-        camera = data.get("camera", "")
-        if not isinstance(camera, str) or (
-            camera and not camera.removeprefix("camera.").replace("_", "").isalnum()
-        ) or (camera and not camera.startswith("camera.")):
-            raise ValueError("camera must be a camera entity")
+        def entity(key: str, domain: str) -> str:
+            value = data.get(key, "")
+            if not isinstance(value, str) or (
+                value and not re.fullmatch(rf"{domain}\.[a-z0-9_]+", value)
+            ):
+                raise ValueError(f"{key} must be an entity from {domain}")
+            return value
 
         zone = data.get("zone")
         if zone is not None:
@@ -52,7 +56,8 @@ class Settings:
             zone = tuple(float(v) for v in zone)
 
         return cls(
-            camera=camera,
+            camera=entity("camera", "camera"),
+            helper=entity("helper", "input_select"),
             zone=zone,
             expected=number("expected", int, 0, 200),
             interval=number("interval", int, 2, 3600),

@@ -1,5 +1,5 @@
 name: Coop Tracker
-version: "0.1.0"
+version: "0.2.0"
 slug: coop_tracker
 description: Pozná z kamery, zda jsou slepice na bidle
 url: https://github.com/TyrKysS/ha-coop-tracker
@@ -8,8 +8,6 @@ arch:
   - amd64
 stage: experimental
 homeassistant_api: true
-services:
-  - mqtt:want
 ingress: true
 panel_icon: mdi:bird
 panel_title: Kurník
@@ -17,7 +15,3 @@ options:
   log_level: info
 schema:
   log_level: list(debug|info|warning|error)
-  mqtt_host: str?
-  mqtt_port: port?
-  mqtt_username: str?
-  mqtt_password: password?
