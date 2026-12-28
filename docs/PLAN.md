@@ -28,8 +28,13 @@ Největší neznámá. Model byl vyzkoušen jen na několika veřejných fotogra
 jejich uměle ztmavených verzích, ne na skutečné infračervené kameře.
 
 - Nasadit a několik večerů porovnávat počty se skutečností.
+- Denní záběry shora se 4 slepicemi (3 videa, 120 snímků z každého): po snížení prahu
+  na 20 % a odstranění rámečků kolem skupin vyjdou přesně 4 slepice v 96, 84 a 68 %
+  snímků, předtím v 67, 48 a 36 %.
+- Největší zbývající slabina: slepice natěsnané vedle sebe na bidle. Model některé
+  vynechá, takže `all` nenastane. Řešením je dotrénování (fáze 3).
 - Sledovat hlavně dvojité započtení. Na testovací fotografii s 8 ptáky model po úpravě
-  hlásí 9. Nadhodnocený počet může vyvolat falešné `all`.
+  hlásí 7. Nadhodnocený počet může vyvolat falešné `all`.
 - Změřit dobu jedné kontroly na cílovém hardwaru.
 - Hotovo, když stav `all` nikdy nenastane neprávem a správně nastane většinu večerů.
 

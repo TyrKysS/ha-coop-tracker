@@ -34,6 +34,18 @@ Home Assistant se k soukromému repozitáři bez přihlášení nedostane. Možn
 - **Ruční kopie.** Složku `coop_tracker` nakopírujte přes Sambu do sdílené složky
   pro lokální doplňky (`addons`). Objeví se v obchodě mezi lokálními.
 
+## Vyzkoušení na videu, bez Home Assistantu
+
+```sh
+uv venv -p 3.13 .venv
+uv pip install -r coop_tracker/requirements.txt 'opencv-python>=5'
+.venv/bin/python tools/preview.py video.mp4      # nebo 0 = webkamera, rtsp://…
+```
+
+Zónu nakreslíte tažením myši přímo do obrazu. Mezerník pozastaví video, `+`/`-` mění
+práh detekce, `c` smaže zónu, `q` ukončí. S `--expected 5` zadáte počet slepic.
+Náhled ukazuje okamžitý stav, doplněk navíc čeká na několik shodných kontrol.
+
 ## Vývoj
 
 ```sh

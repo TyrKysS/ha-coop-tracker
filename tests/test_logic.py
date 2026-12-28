@@ -1,6 +1,15 @@
 import pytest
 
-from coop.logic import ALL, NONE, SOME, Debouncer, in_zone, roost_state
+from coop.logic import (
+    ALL,
+    NONE,
+    SOME,
+    Debouncer,
+    Detection,
+    in_zone,
+    one_box_per_hen,
+    roost_state,
+)
 from coop.settings import Settings, load, save
 
 ZONE = (0.0, 0.0, 0.5, 0.5)
@@ -27,6 +36,17 @@ def test_in_zone():
     assert not in_zone((0.6, 0.6, 0.7, 0.7), ZONE, 0.5)
     assert in_zone((0.4, 0.1, 0.55, 0.2), ZONE, 0.5)
     assert not in_zone((0.4, 0.1, 0.55, 0.2), ZONE, 0.8)
+
+
+def test_one_box_per_hen():
+    a = Detection((0.0, 0.0, 0.2, 0.2), 0.3)
+    b = Detection((0.3, 0.0, 0.5, 0.2), 0.25)
+    c = Detection((0.6, 0.0, 0.8, 0.2), 0.8)
+    group = Detection((0.0, 0.0, 0.5, 0.21), 0.4)
+    duplicate = Detection((0.6, 0.0, 0.8, 0.15), 0.5)
+    fragment = Detection((0.25, 0.3, 0.3, 0.35), 0.6)
+    hens = one_box_per_hen([a, b, c, group, duplicate, fragment])
+    assert sorted(hens, key=lambda d: d.box) == [a, b, c]
 
 
 def test_debounce_ignores_flicker():
