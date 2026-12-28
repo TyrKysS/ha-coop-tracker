@@ -31,8 +31,6 @@ jejich uměle ztmavených verzích, ne na skutečné infračervené kameře.
 - Denní záběry shora se 4 slepicemi (3 videa, 120 snímků z každého): po snížení prahu
   na 20 % a odstranění rámečků kolem skupin vyjdou přesně 4 slepice v 96, 84 a 68 %
   snímků, předtím v 67, 48 a 36 %.
-- Největší zbývající slabina: slepice natěsnané vedle sebe na bidle. Model některé
-  vynechá, takže `all` nenastane. Řešením je dotrénování (fáze 3).
 - Sledovat hlavně dvojité započtení. Na testovací fotografii s 8 ptáky model po úpravě
   hlásí 7. Nadhodnocený počet může vyvolat falešné `all`.
 - Změřit dobu jedné kontroly na cílovém hardwaru.
@@ -41,6 +39,12 @@ jejich uměle ztmavených verzích, ne na skutečné infračervené kameře.
 ### 3. Dotrénování na vlastních snímcích (podle výsledku fáze 2)
 - Tlačítko pro uložení snímku včetně detekcí, jen lokálně.
 - Oprava označení a dotrénování na nočních IR snímcích a natěsnaných slepicích.
+
+Výsledek prvního dotrénování (138 denních snímků z jednoho dne): na časovém úseku, který
+model při tréninku neviděl, vyjdou přesně 4 slepice na bidle v 91 % snímků místo 39 %.
+- Ověřit na nahrávce z jiného dne.
+- Model se přizpůsobil jednomu kurníku a na cizích fotografiích má víc omylů. Před
+  zveřejněním přidat snímky z jiných kurníků nebo dodávat původní model.
 
 ### 4. Zveřejnění
 - Hotové obrazy v GHCR místo sestavování u uživatele, ikona, angličtina v UI, licence.

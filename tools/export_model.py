@@ -1,8 +1,12 @@
 """Rebuilds coop_tracker/model/detector.onnx.
 
-uv run --python 3.13 --with torch,torchvision,transformers,onnx,onnxscript,pillow tools/export_model.py
+uv run --python 3.13 --with torch,torchvision,transformers,onnx,onnxscript,pillow tools/export_model.py [model] [out.onnx]
+
+Without arguments it exports the original weights, `data/model` exports the
+result of tools/train.py.
 """
 
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -11,7 +15,9 @@ import torch
 from onnx import TensorProto, helper, numpy_helper
 from transformers import DFineForObjectDetection
 
-OUT = Path(__file__).parent.parent / "coop_tracker" / "model" / "detector.onnx"
+SOURCE = sys.argv[1] if len(sys.argv) > 1 else "ustc-community/dfine-medium-obj365"
+DEFAULT_OUT = Path(__file__).parent.parent / "coop_tracker" / "model" / "detector.onnx"
+OUT = Path(sys.argv[2]) if len(sys.argv) > 2 else DEFAULT_OUT
 
 
 class Wrapper(torch.nn.Module):
@@ -24,7 +30,7 @@ class Wrapper(torch.nn.Module):
         return out.logits, out.pred_boxes
 
 
-model = DFineForObjectDetection.from_pretrained("ustc-community/dfine-medium-obj365")
+model = DFineForObjectDetection.from_pretrained(SOURCE)
 torch.onnx.export(
     Wrapper(model.eval()),
     (torch.rand(1, 3, 640, 640),),

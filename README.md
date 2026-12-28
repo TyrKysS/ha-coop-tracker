@@ -46,6 +46,16 @@ Zónu nakreslíte tažením myši přímo do obrazu. Mezerník pozastaví video,
 práh detekce, `c` smaže zónu, `q` ukončí. S `--expected 5` zadáte počet slepic.
 Náhled ukazuje okamžitý stav, doplněk navíc čeká na několik shodných kontrol.
 
+## Snímky pro dotrénování
+
+```sh
+.venv/bin/python tools/dataset.py prepare video.mp4 --hens 4
+.venv/bin/python tools/dataset.py check
+```
+
+První příkaz vybere snímky a předkreslí rámečky, druhý je ukáže ke kontrole.
+Snímky zůstávají ve složce `data/`, kterou git ignoruje.
+
 ## Vývoj
 
 ```sh

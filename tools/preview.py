@@ -24,7 +24,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "coop_tracker"))
 
-from coop.detector import Detector  # noqa: E402
+from coop.detector import MODEL, Detector  # noqa: E402
 from coop.logic import in_zone, roost_state  # noqa: E402
 
 DATA = ROOT / "data"  # ignored by git
@@ -176,7 +176,9 @@ def load_detector(cpu):
     if not cpu and platform.machine() == "arm64" and (
         "CoreMLExecutionProvider" in ort.get_available_providers()
     ):
-        cache = DATA / "coreml-cache"
+        # CoreML would keep using the old model if a new one had the same path.
+        version = hashlib.sha256(MODEL.read_bytes()).hexdigest()[:12]
+        cache = DATA / "coreml-cache" / version
         cache.mkdir(parents=True, exist_ok=True)
         print("Načítám model, poprvé to trvá asi 20 sekund…", flush=True)
         options = {"ModelFormat": "MLProgram", "ModelCacheDirectory": str(cache)}
@@ -190,7 +192,7 @@ def main():
     )
     parser.add_argument("source", help="video, číslo kamery nebo adresa streamu")
     parser.add_argument("--expected", type=int, default=0, help="počet slepic (0 = neznámý)")
-    parser.add_argument("--threshold", type=float, default=0.2, help="práh detekce")
+    parser.add_argument("--threshold", type=float, default=0.5, help="práh detekce")
     parser.add_argument("--overlap", type=float, default=0.5, help="část slepice v zóně")
     parser.add_argument("--width", type=int, default=1280, help="největší šířka okna")
     parser.add_argument("--cpu", action="store_true", help="počítat jen na CPU jako doplněk")
