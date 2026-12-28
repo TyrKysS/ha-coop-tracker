@@ -25,6 +25,9 @@ se nepozná. **Pokud podle stavu zavíráte dvířka, počet vždy vyplňte.**
 Slepice natěsnané na bidle se překrývají a model jich může napočítat méně. Stav pak
 zůstane `some`. Pomůže kamera zepředu nebo shora a nižší práh citlivosti.
 
+Občas se naopak jedna slepice započítá dvakrát, takže `all` může nastat, i když jedna
+chybí. Před použitím k zavírání dvířek proto několik večerů kontrolujte počty v UI.
+
 ## Příklad automatizace
 
 ```yaml

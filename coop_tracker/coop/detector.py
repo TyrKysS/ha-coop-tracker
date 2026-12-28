@@ -14,7 +14,7 @@ SIZE = 640
 # Objects365: wild bird, duck, pigeon, chicken, goose, parrot. Inside a coop every
 # bird is a hen, and accepting similar classes helps with poor infrared images.
 BIRD_CLASSES = [57, 137, 165, 222, 242, 320]
-DUPLICATE_IOU = 0.7
+DUPLICATE_IOU = 0.55
 
 
 class Detector:

@@ -28,6 +28,8 @@ Největší neznámá. Model byl vyzkoušen jen na několika veřejných fotogra
 jejich uměle ztmavených verzích, ne na skutečné infračervené kameře.
 
 - Nasadit a několik večerů porovnávat počty se skutečností.
+- Sledovat hlavně dvojité započtení. Na testovací fotografii s 8 ptáky model po úpravě
+  hlásí 9. Nadhodnocený počet může vyvolat falešné `all`.
 - Změřit dobu jedné kontroly na cílovém hardwaru.
 - Hotovo, když stav `all` nikdy nenastane neprávem a správně nastane většinu večerů.
 
