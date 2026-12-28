@@ -1,0 +1,12 @@
+configuration:
+  log_level:
+    name: Úroveň logování
+  mqtt_host:
+    name: MQTT server
+    description: Vyplňte jen při použití vlastního brokera. Doplněk Mosquitto se najde sám.
+  mqtt_port:
+    name: MQTT port
+  mqtt_username:
+    name: MQTT uživatel
+  mqtt_password:
+    name: MQTT heslo

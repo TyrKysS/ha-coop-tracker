@@ -1,0 +1,45 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install -r coop_tracker/requirements.txt pytest
+      - run: pytest
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: frenck/action-addon-linter@v2.21
+        with:
+          path: ./coop_tracker
+  image:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {arch: amd64, runner: ubuntu-latest}
+          - {arch: aarch64, runner: ubuntu-24.04-arm}
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - run: docker build --build-arg BUILD_ARCH=${{ matrix.arch }} -t coop coop_tracker
+      - name: Model loads and runs
+        run: |
+          docker run --rm coop python -c "
+          import io, time
+          from PIL import Image
+          from coop.detector import Detector
+          b = io.BytesIO(); Image.new('RGB', (1280, 720)).save(b, 'JPEG')
+          d = Detector(); t = time.time()
+          assert d.detect(b.getvalue(), 0.4) == []
+          print('seconds per check:', round(time.time() - t, 2))"

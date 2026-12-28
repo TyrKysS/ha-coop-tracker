@@ -1,0 +1,122 @@
+"""The main loop: snapshot, detect, decide, publish."""
+
+import asyncio
+import logging
+import time
+from pathlib import Path
+from typing import Any
+
+import aiohttp
+from PIL import UnidentifiedImageError
+
+from . import homeassistant, settings
+from .detector import Detector
+from .logic import Debouncer, Detection, in_zone, roost_state
+from .mqtt import Publisher
+
+log = logging.getLogger(__name__)
+MAX_FAILURES = 3  # failed snapshots in a row before the result becomes unavailable
+
+
+class Tracker:
+    def __init__(
+        self,
+        path: Path,
+        detector: Detector,
+        http: aiohttp.ClientSession,
+        publisher: Publisher,
+    ) -> None:
+        self._path = path
+        self._detector = detector
+        self._http = http
+        self._publisher = publisher
+        self._wake = asyncio.Event()
+        self._debounce = Debouncer()
+        self._failures = 0
+        self.settings = settings.load(path)
+        self.frame: bytes | None = None
+        self.detections: list[Detection] = []
+        self.seq = 0
+        self.checked_at: float | None = None
+        self.error: str | None = None
+
+    def update_settings(self, new: settings.Settings) -> None:
+        settings.save(self._path, new)
+        if new.camera != self.settings.camera:
+            self.frame, self.detections, self.checked_at = None, [], None
+        self.settings = new
+        self._debounce.reset()
+        self._failures = 0
+        self._publisher.publish(None)
+        self._wake.set()
+
+    def _hens(self) -> list[dict[str, Any]]:
+        s = self.settings
+        return [
+            {
+                "box": d.box,
+                "score": round(d.score, 2),
+                "inside": bool(s.zone and in_zone(d.box, s.zone, s.min_overlap)),
+            }
+            for d in self.detections
+        ]
+
+    def status(self) -> dict[str, Any]:
+        return {
+            "settings": self.settings.to_dict(),
+            "state": self._debounce.state,
+            "hens": self._hens(),
+            "seq": self.seq,
+            "has_frame": self.frame is not None,
+            "checked_at": self.checked_at,
+            "error": self.error,
+            "mqtt": self._publisher.connected,
+        }
+
+    async def run(self) -> None:
+        while True:
+            self._wake.clear()
+            if self.settings.camera:
+                await self._check()
+            try:
+                await asyncio.wait_for(self._wake.wait(), self.settings.interval)
+            except TimeoutError:
+                pass
+
+    async def _check(self) -> None:
+        s = self.settings
+        try:
+            frame = await homeassistant.snapshot(self._http, s.camera)
+            found = await asyncio.to_thread(self._detector.detect, frame, s.threshold)
+        except (aiohttp.ClientError, TimeoutError, UnidentifiedImageError, OSError) as e:
+            if s is not self.settings:
+                return
+            self._failures += 1
+            self.error = str(e) or type(e).__name__
+            log.warning("Camera %s: %s", s.camera, self.error)
+            if self._failures >= MAX_FAILURES:
+                self._debounce.reset()
+                self._publisher.publish(None)
+            return
+        if s is not self.settings:
+            return  # settings changed meanwhile, this result is no longer valid
+
+        self._failures, self.error = 0, None
+        self.frame, self.detections = frame, found
+        self.seq += 1
+        self.checked_at = time.time()
+        if s.zone is None:
+            return
+
+        inside = sum(h["inside"] for h in self._hens())
+        previous = self._debounce.state
+        raw = roost_state(inside, len(found), s.expected)
+        state = self._debounce.update(raw, s.checks)
+        log.debug("inside=%s visible=%s raw=%s state=%s", inside, len(found), raw, state)
+        if state is None:
+            return
+        if state != previous:
+            log.info("Roost state: %s", state)
+        self._publisher.publish(
+            {"roost": state, "hens_in_zone": inside, "hens_visible": len(found)}
+        )
