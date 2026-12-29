@@ -43,7 +43,12 @@ jejich uměle ztmavených verzích, ne na skutečné infračervené kameře.
 
 Výsledek prvního dotrénování (138 denních snímků z jednoho dne): na časovém úseku, který
 model při tréninku neviděl, vyjdou přesně 4 slepice na bidle v 91 % snímků místo 39 %.
-- Ověřit na nahrávce z jiného dne.
+
+Druhé dotrénování (přidáno 70 snímků z 29. 12.): miska a taška hlášené jako slepice zmizely
+(miska 25 → 0 a taška 16 → 0 z 36 snímků vynechaných z tréninku). V nezávislé části záznamu se
+slepicemi v bedně vyjdou přesně 4 ve 42 % snímků místo 10 %. Záznamy z 28. 12. zůstaly
+prakticky stejné (95 % → 94 %).
+- Natěsnané slepice v bedně zůstávají slabé místo, přidat další označené snímky.
 - Model se přizpůsobil jednomu kurníku a na cizích fotografiích má víc omylů. Před
   zveřejněním přidat snímky z jiných kurníků nebo dodávat původní model.
 

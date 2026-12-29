@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.1
+
+- The detector was trained on 70 more pictures from a second day. It no longer takes a food
+  bowl for a hen and counts hens crowded in a nest box better, though still not reliably.
+
+*Česky:* Detektor se doučil na dalších 70 snímcích z druhého dne. Misku s krmením už nepovažuje za
+slepici a lépe, i když stále ne spolehlivě, počítá slepice natěsnané v bedně.
+
 ## 0.3.0
 
 - English and Czech web interface, helper values and documentation.

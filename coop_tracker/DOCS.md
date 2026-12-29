@@ -92,14 +92,16 @@ In Node-RED, use an *events: state* node on the same helper.
 reality for several evenings before you let it control a door, and add a notification for
 the case when "all" does not come in time.
 
-- **Trained on one coop.** The detector was fine-tuned on 138 pictures from a single coop,
-  with four brown hens, one camera above them and one day of artificial light. Expect worse
+- **Trained on one coop.** The detector was fine-tuned on 208 pictures from a single coop,
+  with four brown hens, one camera above them and two days of artificial light. Expect worse
   results with other breeds, camera angles or lighting. On unrelated photos it makes more
   mistakes than the original model.
 - **Counting is not perfect.** In a part of the recording that was left out of training, a
   trial model counted all four hens squeezed together on the roost correctly in 91 % of
   frames. The original model managed 39 %. The released model was then trained on all the
-  pictures, so there is no independent measurement of it yet.
+  pictures. In a later part of the second day's recording, also left out of training, it
+  counted four hens crowded in and around a nest box correctly in only 42 % of frames
+  (the previous version in 10 %). Most of the errors were hens counted as one.
 - **Mistakes go both ways.** Hens that sit close together may be counted as one, and one
   hen may occasionally be counted twice.
 - **Night vision is untested.** The app has not been tried with an infrared camera.
@@ -203,13 +205,15 @@ V Node-RED použijte uzel *events: state* nad stejným helperem.
 několik večerů počty se skutečností a přidejte upozornění pro případ, že stav „všechny“
 včas nenastane.
 
-- **Naučeno v jednom kurníku.** Detektor byl dotrénován na 138 snímcích z jediného kurníku se
-  čtyřmi hnědými slepicemi, jednou kamerou shora a z jednoho dne při umělém světle. S jinými
+- **Naučeno v jednom kurníku.** Detektor byl dotrénován na 208 snímcích z jediného kurníku se
+  čtyřmi hnědými slepicemi, jednou kamerou shora a ze dvou dnů při umělém světle. S jinými
   plemeny, úhly nebo světlem čekejte horší výsledky. Na cizích fotografiích dělá víc chyb než
   původní model.
 - **Počítání není dokonalé.** V části záznamu vynechané z tréninku spočítal zkušební model
   čtyři slepice natěsnané na bidle správně v 91 % snímků, původní model v 39 %. Vydaný model
-  se pak učil na všech snímcích, takže pro něj nezávislé měření zatím není.
+  se pak učil na všech snímcích. V pozdější části záznamu z druhého dne, také vynechané
+  z tréninku, spočítal čtyři slepice natěsnané v bedně a kolem ní správně jen ve 42 % snímků
+  (předchozí verze v 10 %). Většinou započítal víc slepic jako jednu.
 - **Chyby jdou oběma směry.** Slepice těsně u sebe se mohou započítat jako jedna a jedna
   slepice občas dvakrát.
 - **Noční vidění není vyzkoušené.** S infračervenou kamerou doplněk zatím nikdo nezkoušel.
