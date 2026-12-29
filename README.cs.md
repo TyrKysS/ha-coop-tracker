@@ -1,84 +1,62 @@
-# Coop Tracker
+# Aplikace pro Home Assistant: Coop Tracker
+
+[![CI][ci-shield]][ci]
+![Stav projektu][project-stage-shield]
+[![Licence][license-shield]](LICENSE)
+
+![Podporuje architekturu aarch64][aarch64-shield]
+![Podporuje architekturu amd64][amd64-shield]
+
+Kamera v kurníku vám řekne, zda jsou slepice na bidle.
 
 [English](README.md) | **Čeština**
 
-Doplněk (nově „aplikace“) pro Home Assistant, který sleduje kameru v kurníku a řekne vám,
-zda jsou slepice na bidle.
-
-- [O co jde](#o-co-jde)
-- [K čemu se hodí](#k-čemu-se-hodí)
-- [Jak to funguje](#jak-to-funguje)
-- [Požadavky](#požadavky)
-- [Instalace](#instalace)
-- [Nastavení](#nastavení)
-- [Použití výsledku](#použití-výsledku)
-- [Omezení](#omezení)
-- [Řešení potíží](#řešení-potíží)
-- [Vývoj](#vývoj)
-- [Licence a poděkování](#licence-a-poděkování)
-
-## O co jde
+## O doplňku
 
 Slepice večer nasedají na bidlo samy. Než zavřete dvířka nebo zhasnete, chcete ale vědět,
 že jsou tam opravdu všechny. Časovač ani čidlo světla to nepoznají, kamera ano.
 
 Coop Tracker najde slepice v obrazu kamery, porovná jejich polohu se zónou, kterou kolem
-bidla nakreslíte, a zapíše jednu ze čtyř hodnot do helperu v Home Assistantu.
+bidla nakreslíte, a výsledek zapíše do helperu typu *Rozbalovací nabídka* (`input_select`)
+v Home Assistantu. Co se má stát dál, určíte vlastní automatizací.
 
-**Cílem je spolehlivě odpovědět na jedinou otázku: kde jsou slepice?** Doplněk neobsahuje
-žádná pravidla a nic neovládá. Co se má stát dál, určíte vlastní automatizací v Home
-Assistantu nebo Node-RED.
+[:books: Přečtěte si celou dokumentaci][docs]
 
-Vše běží lokálně. Obraz se zpracovává v paměti vašeho Home Assistantu a nikam se neposílá.
+## Vlastnosti
 
-## K čemu se hodí
+- **Běží lokálně**: obraz se zpracovává v paměti vašeho Home Assistantu a nikam se neposílá.
+- **Jednoduchý výsledek**: jeden helper se čtyřmi hodnotami: `Všechny na bidle`,
+  `Část na bidle`, `Žádná na bidle` a `Neznámý`.
+- **Libovolná kamera**, která je v Home Assistantu jako entita `camera`.
+- **Webové rozhraní** pro výběr kamery a nakreslení zóny, v češtině a angličtině.
+- **Nic navíc**: není potřeba MQTT broker, cloudový účet ani grafická karta.
 
-- Zavřít dvířka, jakmile jsou všechny slepice na bidle.
-- Ztlumit nebo zhasnout světlo, když se usadí.
-- Poslat upozornění, když po setmění některá slepice chybí.
-- Sledovat v historii, kdy slepice nasedají.
-
-## Jak to funguje
-
-```
-kamera v HA ──snímek──> detektor slepic ──> zóna a počet ──> potvrzení ──> helper v HA ──> vaše automatizace
-```
-
-1. Doplněk si každých několik sekund vezme snímek z entity kamery v Home Assistantu.
-2. Neuronová síť najde slepice a každou označí rámečkem.
-3. Slepice se počítá na bidle, když je v zóně dostatečná část jejího rámečku.
-4. Nový stav se musí několikrát po sobě zopakovat, takže jedna chybná detekce nic nespustí.
-5. Stav se zapíše do helperu typu *Rozbalovací nabídka* (`input_select`).
-
-| Český helper | Anglický helper | Význam |
-| --- | --- | --- |
-| `Všechny na bidle` | `All on roost` | Všechny slepice jsou v zóně |
-| `Část na bidle` | `Some on roost` | V zóně je aspoň jedna slepice, ale ne všechny |
-| `Žádná na bidle` | `None on roost` | V zóně není žádná slepice |
-| `Neznámý` | `Unknown` | Kamera nebo doplněk nefunguje, případně se stav teprve zjišťuje |
-
-Helper se vytvoří v jazyce, který právě používáte. Pozdější přepnutí jazyka rozhraní už jeho
-hodnoty nezmění, takže vaše automatizace fungují dál.
-
-„Všechny“ je záměrně přísné, protože se podle něj mohou zavírat dvířka. Kamera nesmí vidět
-žádnou slepici mimo zónu a v zóně jich musí být aspoň tolik, kolik jste zadali.
-
-## Požadavky
-
-- Home Assistant OS nebo Supervised na `amd64` či `aarch64`
-- Kamera, která už je v Home Assistantu jako entita `camera`
-- Záběr na celé bidlo, ideálně shora, a dostatek světla
-
-Není potřeba MQTT broker, cloudový účet ani grafická karta.
+> [!WARNING]
+> Doplněk je experimentální. Nespoléhejte na něj jako na jedinou ochranu zvířat. Detektor byl
+> dotrénován v jediném kurníku se čtyřmi hnědými slepicemi, proto si před ovládáním dvířek
+> přečtěte, jaká má [omezení][limitations].
 
 ## Instalace
 
-1. V Home Assistantu otevřete **Nastavení → Aplikace** (ve starších verzích Doplňky)
-   **→ obchod → ⋮ → Repozitáře**.
-2. Přidejte `https://github.com/TyrKysS/ha-coop-tracker`.
-3. Nainstalujte **Coop Tracker** a spusťte ho. První sestavení trvá několik minut.
+Potřebujete Home Assistant OS nebo Supervised na `amd64` či `aarch64`.
 
-### Dokud je repozitář soukromý
+1. Přidejte tento repozitář do Home Assistantu:
+
+   [![Otevřít Home Assistant a zobrazit dialog pro přidání repozitáře s předvyplněnou adresou.][add-repo-shield]][add-repo]
+
+   Nebo otevřete **Nastavení → Aplikace** (ve starších verzích Doplňky) **→ obchod → ⋮ →
+   Repozitáře** a přidejte tuto adresu:
+
+   ```txt
+   https://github.com/TyrKysS/ha-coop-tracker
+   ```
+
+2. Nainstalujte **Coop Tracker**. První sestavení trvá několik minut.
+3. Spusťte doplněk a otevřete jeho webové rozhraní.
+4. Pokračujte podle [návodu k nastavení][setup].
+
+<details>
+<summary>Dokud je repozitář soukromý</summary>
 
 Home Assistant se k soukromému repozitáři bez přihlášení nedostane. Jsou dvě možnosti, ani
 jedna ale s tímto projektem zatím nebyla vyzkoušena.
@@ -90,98 +68,38 @@ jedna ale s tímto projektem zatím nebyla vyzkoušena.
 - **Ruční kopie.** Složku `coop_tracker` zkopírujte do sdílené složky `addons`, například
   přes Sambu. V obchodě se objeví mezi lokálními aplikacemi.
 
-## Nastavení
+</details>
 
-Otevřete webové rozhraní doplňku. Řídí se jazykem prohlížeče a v rohu ho můžete přepnout
-mezi češtinou a angličtinou.
+## Podpora
 
-1. Vyberte **Kameru**.
-2. Klikněte na **Vytvořit helper**, nebo vyberte vlastní v poli *Kam zapisovat stav*.
-   Nabízejí se jen rozbalovací nabídky, které mají všechny čtyři hodnoty v jednom jazyce.
-3. Zadejte **Počet slepic**.
-4. Klikněte na **Uložit** a počkejte, až se objeví obraz.
-5. Tažením nakreslete obdélník kolem bidla a znovu uložte. Zahrňte celá těla slepic, ne jen
-   samotné bidlo.
+Nejdřív se podívejte do části [Řešení potíží][troubleshooting]. Pokud nepomůže,
+[založte issue][issue] na GitHubu.
 
-Slepice v zóně mají zelený rámeček, ostatní oranžový.
+Změny v jednotlivých verzích najdete v [seznamu změn](coop_tracker/CHANGELOG.md).
 
-| Nastavení | Výchozí | Význam |
-| --- | --- | --- |
-| Počet slepic | 0 | 0 znamená neznámý. „Všechny“ pak jsou jen *všechny, které kamera právě vidí* |
-| Citlivost detekce | 50 % | Nejnižší přijatá jistota. Nižší hodnota najde víc slepic, ale i víc omylů |
-| Část slepice v zóně | 50 % | Jak velká část rámečku slepice musí být v zóně |
-| Interval kontroly | 10 s | Čas mezi kontrolami |
-| Potvrzení změny | 3 | Kolik shodných výsledků za sebou změní stav |
+## Přispívání
 
-**Pokud ovládáte dvířka, počet slepic vždy vyplňte.** S nulou doplněk nepozná, že některá
-slepice v záběru chybí.
+Příspěvky jsou vítané. Spuštění testů, zkoušení na videu a dotrénování na vlastním kurníku
+popisuje [návod pro přispěvatele](CONTRIBUTING.md) (anglicky).
 
-## Použití výsledku
+## Licence
 
-Příklad zavře dvířka, když jsou po západu slunce všechny slepice deset minut na bidle.
-Podmínka se šablonou kontroluje, že je hodnota čerstvá:
+Copyright 2026 TyrKysS. Projekt je pod licencí [Apache License 2.0](LICENSE).
 
-```yaml
-triggers:
-  - trigger: state
-    entity_id: input_select.slepice_na_bidle
-    to: "Všechny na bidle"
-    for: "00:10:00"
-conditions:
-  - condition: sun
-    after: sunset
-  - condition: template
-    value_template: >
-      {{ now() - states.input_select.slepice_na_bidle.last_reported < timedelta(minutes=3) }}
-actions:
-  - action: cover.close_cover
-    target:
-      entity_id: cover.kurnik_dvirka
-```
+Detektor vychází z modelu [D-FINE][d-fine] natrénovaného na Objects365, licence Apache-2.0.
+Viz [poznámka k modelu](coop_tracker/model/NOTICE.md).
 
-Při výpadku kamery i při řádném zastavení doplněk zapíše `Neznámý`. Když ale spadne nebo
-přijde o napájení, zůstane v helperu poslední hodnota. Doplněk ji proto asi jednou za minutu
-zapisuje znovu a `last_reported` ukazuje, jak je stará.
-
-V Node-RED použijte uzel *events: state* nad stejným helperem.
-
-## Omezení
-
-**Nespoléhejte na doplněk jako na jedinou ochranu zvířat.** Než mu svěříte dvířka, porovnávejte
-několik večerů počty se skutečností a přidejte upozornění pro případ, že stav „všechny“
-včas nenastane.
-
-- **Naučeno v jednom kurníku.** Detektor byl dotrénován na 138 snímcích z jediného kurníku se
-  čtyřmi hnědými slepicemi, jednou kamerou shora a z jednoho dne při umělém světle. S jinými
-  plemeny, úhly nebo světlem čekejte horší výsledky. Na cizích fotografiích dělá víc chyb než
-  původní model.
-- **Počítání není dokonalé.** V části záznamu vynechané z tréninku spočítal zkušební model
-  čtyři slepice natěsnané na bidle správně v 91 % snímků, původní model v 39 %. Vydaný model
-  se pak učil na všech snímcích, takže pro něj nezávislé měření zatím není.
-- **Chyby jdou oběma směry.** Slepice těsně u sebe se mohou započítat jako jedna a jedna
-  slepice občas dvakrát.
-- **Noční vidění není vyzkoušené.** S infračervenou kamerou doplněk zatím nikdo nezkoušel.
-- **Jedna kamera a jedna zóna.** Zóna je obdélník.
-- **Slepice se nerozlišují.** Doplněk je počítá, ale neví, která je která.
-
-## Řešení potíží
-
-| Potíž | Co s tím |
-| --- | --- |
-| Slepice nemají rámeček | Snižte *Citlivost detekce*, zkontrolujte ostrost a světlo |
-| Stav „všechny“ nikdy nenastane | Zkontrolujte počet slepic a zda zóna zahrnuje celá jejich těla |
-| Stav se mění pomalu | Čeká se na několik shodných výsledků, výchozí je 3 × 10 s. Zkraťte *Interval kontroly* nebo snižte *Potvrzení změny* |
-| Zápis do helperu selhal | Helper byl smazán nebo mu chybí některá hodnota. Vytvořte nový a uložte |
-
-## Vývoj
-
-Spuštění testů, zkoušení na videu, dotrénování na vlastním kurníku a vydání nové verze popisuje
-[anglická verze](README.md#development). Rozhodnutí a další plány jsou v [plánu](docs/PLAN.md).
-
-## Licence a poděkování
-
-Copyright 2026 TyrKysS. Projekt je pod licencí [Apache License 2.0](LICENSE), stejnou, jakou
-používá Home Assistant.
-
-Detektor vychází z modelu [D-FINE](https://github.com/Peterande/D-FINE) natrénovaného na
-Objects365, licence Apache-2.0. Viz [poznámka k modelu](coop_tracker/model/NOTICE.md).
+[aarch64-shield]: https://img.shields.io/badge/aarch64-yes-green.svg
+[add-repo-shield]: https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg
+[add-repo]: https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FTyrKysS%2Fha-coop-tracker
+[amd64-shield]: https://img.shields.io/badge/amd64-yes-green.svg
+[ci-shield]: https://github.com/TyrKysS/ha-coop-tracker/actions/workflows/ci.yaml/badge.svg
+[ci]: https://github.com/TyrKysS/ha-coop-tracker/actions/workflows/ci.yaml
+[d-fine]: https://github.com/Peterande/D-FINE
+[docs]: coop_tracker/DOCS.md#čeština
+[issue]: https://github.com/TyrKysS/ha-coop-tracker/issues
+[license-shield]: https://img.shields.io/badge/license-Apache--2.0-blue.svg
+[limitations]: coop_tracker/DOCS.md#omezení
+[project-stage-shield]: https://img.shields.io/badge/project%20stage-experimental-yellow.svg
+[setup]: coop_tracker/DOCS.md#nastavení
+[troubleshooting]: coop_tracker/DOCS.md#řešení-potíží
