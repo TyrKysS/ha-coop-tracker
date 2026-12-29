@@ -55,21 +55,6 @@ Potřebujete Home Assistant OS nebo Supervised na `amd64` či `aarch64`.
 3. Spusťte doplněk a otevřete jeho webové rozhraní.
 4. Pokračujte podle [návodu k nastavení][setup].
 
-<details>
-<summary>Dokud je repozitář soukromý</summary>
-
-Home Assistant se k soukromému repozitáři bez přihlášení nedostane. Jsou dvě možnosti, ani
-jedna ale s tímto projektem zatím nebyla vyzkoušena.
-
-- **Token v adrese.** Vytvořte *fine-grained personal access token* jen pro tento repozitář
-  s právem *Contents: Read-only* a přidejte
-  `https://TyrKysS:TOKEN@github.com/TyrKysS/ha-coop-tracker`. Home Assistant token ukládá
-  čitelně, proto mu nedávejte žádná další práva.
-- **Ruční kopie.** Složku `coop_tracker` zkopírujte do sdílené složky `addons`, například
-  přes Sambu. V obchodě se objeví mezi lokálními aplikacemi.
-
-</details>
-
 ## Podpora
 
 Nejdřív se podívejte do části [Řešení potíží][troubleshooting]. Pokud nepomůže,

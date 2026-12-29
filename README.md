@@ -57,21 +57,6 @@ You need Home Assistant OS or Supervised on `amd64` or `aarch64`.
 3. Start the app and open its web interface.
 4. Follow the [setup guide][setup].
 
-<details>
-<summary>While this repository is private</summary>
-
-Home Assistant cannot read a private repository without credentials. There are two ways
-around that. Neither has been tested with this project yet.
-
-- **Token in the URL.** Create a *fine-grained personal access token* limited to this
-  repository with *Contents: Read-only* permission, and add
-  `https://TyrKysS:TOKEN@github.com/TyrKysS/ha-coop-tracker`. Home Assistant stores the
-  token in readable form, so do not give it any other permissions.
-- **Manual copy.** Copy the `coop_tracker` folder to the `addons` share, for example over
-  Samba. It appears in the store among the local apps.
-
-</details>
-
 ## Support
 
 Check the [troubleshooting][troubleshooting] section first. If it does not help,
