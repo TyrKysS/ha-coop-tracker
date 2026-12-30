@@ -97,6 +97,17 @@ actions:
       entity_id: cover.coop_door
 ```
 
+Or send a notification to your phone. Keep the triggers and conditions and replace the actions.
+The name of your phone is in the list of actions in Home Assistant:
+
+```yaml
+actions:
+  - action: notify.mobile_app_my_phone
+    data:
+      title: Coop
+      message: All hens are on the roost.
+```
+
 The app writes `Unknown` when the camera fails and when the app is stopped normally. If it
 crashes or loses power, the last value stays in the helper. The app therefore repeats the
 value about once a minute, and `last_reported` shows how old it is.
@@ -223,6 +234,17 @@ actions:
   - action: cover.close_cover
     target:
       entity_id: cover.kurnik_dvirka
+```
+
+Nebo si nechte poslat notifikaci na mobil. Spouštěče a podmínky nechte a vyměňte jen akce.
+Název svého telefonu najdete v Home Assistantu v nabídce akcí:
+
+```yaml
+actions:
+  - action: notify.mobile_app_muj_telefon
+    data:
+      title: Kurník
+      message: Všechny slepice jsou na bidle.
 ```
 
 Při výpadku kamery i při řádném zastavení doplněk zapíše `Neznámý`. Když ale spadne nebo
