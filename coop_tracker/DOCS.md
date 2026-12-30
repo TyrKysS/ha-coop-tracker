@@ -129,7 +129,9 @@ the case when "all" does not come in time.
   mistakes than the default one.
 - **Mistakes go both ways.** Hens that sit close together may be counted as one, and one
   hen may occasionally be counted twice.
-- **Night vision is untested.** The app has not been tried with an infrared camera.
+- **Night vision is unreliable.** In one coop with an infrared camera the app could find all
+  four hens, but when they sat close together the state kept changing between "all" and
+  "some". The accuracy has not been measured.
 - **One camera and one zone.** The zone is a rectangle.
 - **Hens are not told apart.** The app counts them but does not know which one is which.
 
@@ -267,7 +269,9 @@ včas nenastane.
   kolem ní měl i pozdější model jen 42 % a na cizích fotografiích dělal víc chyb než výchozí.
 - **Chyby jdou oběma směry.** Slepice těsně u sebe se mohou započítat jako jedna a jedna
   slepice občas dvakrát.
-- **Noční vidění není vyzkoušené.** S infračervenou kamerou doplněk zatím nikdo nezkoušel.
+- **Noční vidění je nespolehlivé.** V jednom kurníku s infračervenou kamerou doplněk dokázal
+  najít všechny čtyři slepice, ale když seděly těsně u sebe, stav přeskakoval mezi „všechny“
+  a „část“. Přesnost není změřená.
 - **Jedna kamera a jedna zóna.** Zóna je obdélník.
 - **Slepice se nerozlišují.** Doplněk je počítá, ale neví, která je která.
 

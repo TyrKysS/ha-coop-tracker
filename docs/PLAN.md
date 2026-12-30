@@ -25,11 +25,10 @@ kamera v HA ──snímek──> detektor (D-FINE, ONNX) ──> zóna + počet 
 ### 1. Základ (0.1.0, hotovo)
 Kamera, kreslení zóny, detekce, tři stavy a výstup do HA.
 
-### 2. Ověření ve skutečném kurníku
-Největší neznámá. Model byl vyzkoušen jen na několika veřejných fotografiích a na
-jejich uměle ztmavených verzích, ne na skutečné infračervené kameře.
-
-- Nasadit a několik večerů porovnávat počty se skutečností.
+### 2. Ověření ve skutečném kurníku (probíhá)
+- V infračerveném režimu kamery model dokáže najít všechny čtyři slepice, ale když sedí
+  těsně u sebe, stav přeskakuje mezi `all` a `some`. Přesnost potmě není změřená.
+- Dál několik večerů porovnávat počty se skutečností.
 - Denní záběry shora se 4 slepicemi (3 videa, 120 snímků z každého): po snížení prahu
   na 20 % a odstranění rámečků kolem skupin vyjdou přesně 4 slepice v 96, 84 a 68 %
   snímků, předtím v 67, 48 a 36 %.
