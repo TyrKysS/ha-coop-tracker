@@ -49,13 +49,30 @@ Hens inside the zone have a green box, the others an orange one.
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | Number of hens | 0 | Number of hens. 0 means unknown, and "all" then only means *all that the camera can see right now* |
-| Detection threshold | 50 % | Minimum confidence. A lower value finds more hens but makes more mistakes |
+| Detection threshold | 20 % | Minimum confidence. A lower value finds more hens but makes more mistakes |
 | Part of the hen in the zone | 50 % | How much of a hen's box must be inside the zone |
 | Check interval | 10 s | Time between checks |
 | Confirmations | 3 | Number of equal results in a row needed to change the state |
 
 **If you control a door, always enter the number of hens.** With 0 the app cannot know that
 a hen is missing from the picture.
+
+## Your own model
+
+The app comes with a general model that was not trained on hens seen from above. You can train
+it on pictures from your own coop on a computer, as described in
+[CONTRIBUTING.md](https://github.com/TyrKysS/ha-coop-tracker/blob/main/CONTRIBUTING.md#train-on-your-own-coop),
+and upload the resulting `.onnx` file under **Model** in the web interface.
+
+- The app tries the file first. If it cannot be used, the current model stays.
+- The new model is used immediately, without a restart. The state is `Unknown` until it is
+  confirmed again.
+- Check the boxes and *Detection threshold* afterwards. A trained model usually works better
+  with a higher value, about 50 %.
+- The model is kept when the app is updated and is part of its backup (about 40 MB).
+- **Return to the default model** deletes the uploaded file from the app, so keep a copy.
+
+Only models exported by `tools/export_model.py` are supported, not other ONNX models.
 
 ## Using the result
 
@@ -92,16 +109,13 @@ In Node-RED, use an *events: state* node on the same helper.
 reality for several evenings before you let it control a door, and add a notification for
 the case when "all" does not come in time.
 
-- **Trained on one coop.** The detector was fine-tuned on 208 pictures from a single coop,
-  with four brown hens, one camera above them and two days of artificial light. Expect worse
-  results with other breeds, camera angles or lighting. On unrelated photos it makes more
-  mistakes than the original model.
-- **Counting is not perfect.** In a part of the recording that was left out of training, a
-  trial model counted all four hens squeezed together on the roost correctly in 91 % of
-  frames. The original model managed 39 %. The released model was then trained on all the
-  pictures. In a later part of the second day's recording, also left out of training, it
-  counted four hens crowded in and around a nest box correctly in only 42 % of frames
-  (the previous version in 10 %). Most of the errors were hens counted as one.
+- **The default model is general.** It often misses hens or counts several as one when they
+  sit close together and are seen from above. In a recording from one coop it counted four
+  hens squeezed together on the roost correctly in 39 % of frames.
+- **Training helps, but only for your coop.** A trial model trained on pictures from that coop
+  reached 91 % on a part of the recording it had not seen. On four hens crowded in and around
+  a nest box, a later model still reached only 42 %, and on unrelated photos it made more
+  mistakes than the default one.
 - **Mistakes go both ways.** Hens that sit close together may be counted as one, and one
   hen may occasionally be counted twice.
 - **Night vision is untested.** The app has not been tried with an infrared camera.
@@ -113,6 +127,8 @@ the case when "all" does not come in time.
 | Problem | What to do |
 | --- | --- |
 | Hens have no box | Lower *Detection threshold*, check focus and light |
+| Too many hens are counted | Raise *Detection threshold*, or train your own model |
+| The uploaded model cannot be used | Export it again with `tools/export_model.py` and upload it. Until then the default model is used |
 | The state never reaches "all" | Check the number of hens, and that the zone covers their whole bodies |
 | The state changes slowly | It waits for several equal results, by default 3 × 10 s. Reduce *Check interval* or *Confirmations* |
 | Writing to the helper failed | The helper was deleted or lacks one of the values. Create a new one and save |
@@ -162,13 +178,29 @@ Slepice v zóně mají zelený rámeček, ostatní oranžový.
 | Nastavení | Výchozí | Význam |
 | --- | --- | --- |
 | Počet slepic | 0 | 0 znamená neznámý. „Všechny“ pak jsou jen *všechny, které kamera právě vidí* |
-| Citlivost detekce | 50 % | Nejnižší přijatá jistota. Nižší hodnota najde víc slepic, ale i víc omylů |
+| Citlivost detekce | 20 % | Nejnižší přijatá jistota. Nižší hodnota najde víc slepic, ale i víc omylů |
 | Část slepice v zóně | 50 % | Jak velká část rámečku slepice musí být v zóně |
 | Interval kontroly | 10 s | Čas mezi kontrolami |
 | Potvrzení změny | 3 | Kolik shodných výsledků za sebou změní stav |
 
 **Pokud ovládáte dvířka, počet slepic vždy vyplňte.** S nulou doplněk nepozná, že některá
 slepice v záběru chybí.
+
+## Vlastní model
+
+Doplněk obsahuje obecný model, který se neučil na slepicích snímaných shora. Na počítači ho
+můžete dotrénovat na snímcích z vlastního kurníku podle
+[CONTRIBUTING.md](https://github.com/TyrKysS/ha-coop-tracker/blob/main/CONTRIBUTING.md#train-on-your-own-coop)
+a výsledný soubor `.onnx` nahrát ve webovém rozhraní v části **Model**.
+
+- Doplněk soubor nejdřív vyzkouší. Když nejde použít, zůstane dosavadní model.
+- Nový model se použije hned, bez restartu. Než se stav znovu potvrdí, je `Neznámý`.
+- Potom zkontrolujte rámečky a *Citlivost detekce*. Dotrénovanému modelu obvykle vyhovuje
+  vyšší hodnota, asi 50 %.
+- Aktualizace doplňku model nesmaže a model je součástí zálohy doplňku (asi 40 MB).
+- **Vrátit výchozí model** smaže nahraný soubor z doplňku, proto si nechte kopii.
+
+Podporované jsou jen modely z `tools/export_model.py`, ne jiné modely ONNX.
 
 ## Použití výsledku
 
@@ -205,15 +237,12 @@ V Node-RED použijte uzel *events: state* nad stejným helperem.
 několik večerů počty se skutečností a přidejte upozornění pro případ, že stav „všechny“
 včas nenastane.
 
-- **Naučeno v jednom kurníku.** Detektor byl dotrénován na 208 snímcích z jediného kurníku se
-  čtyřmi hnědými slepicemi, jednou kamerou shora a ze dvou dnů při umělém světle. S jinými
-  plemeny, úhly nebo světlem čekejte horší výsledky. Na cizích fotografiích dělá víc chyb než
-  původní model.
-- **Počítání není dokonalé.** V části záznamu vynechané z tréninku spočítal zkušební model
-  čtyři slepice natěsnané na bidle správně v 91 % snímků, původní model v 39 %. Vydaný model
-  se pak učil na všech snímcích. V pozdější části záznamu z druhého dne, také vynechané
-  z tréninku, spočítal čtyři slepice natěsnané v bedně a kolem ní správně jen ve 42 % snímků
-  (předchozí verze v 10 %). Většinou započítal víc slepic jako jednu.
+- **Výchozí model je obecný.** Slepice natěsnané u sebe a snímané shora často přehlédne nebo
+  jich započítá víc jako jednu. V záznamu z jednoho kurníku spočítal čtyři slepice natěsnané
+  na bidle správně v 39 % snímků.
+- **Dotrénování pomáhá, ale jen pro váš kurník.** Zkušební model naučený na snímcích z téhož
+  kurníku dosáhl na části záznamu, kterou neviděl, 91 %. U čtyř slepic natěsnaných v bedně a
+  kolem ní měl i pozdější model jen 42 % a na cizích fotografiích dělal víc chyb než výchozí.
 - **Chyby jdou oběma směry.** Slepice těsně u sebe se mohou započítat jako jedna a jedna
   slepice občas dvakrát.
 - **Noční vidění není vyzkoušené.** S infračervenou kamerou doplněk zatím nikdo nezkoušel.
@@ -225,6 +254,8 @@ včas nenastane.
 | Potíž | Co s tím |
 | --- | --- |
 | Slepice nemají rámeček | Snižte *Citlivost detekce*, zkontrolujte ostrost a světlo |
+| Slepic se počítá moc | Zvyšte *Citlivost detekce*, nebo dotrénujte vlastní model |
+| Nahraný model nejde použít | Exportujte ho znovu přes `tools/export_model.py` a nahrajte. Do té doby běží výchozí model |
 | Stav „všechny“ nikdy nenastane | Zkontrolujte počet slepic a zda zóna zahrnuje celá jejich těla |
 | Stav se mění pomalu | Čeká se na několik shodných výsledků, výchozí je 3 × 10 s. Zkraťte *Interval kontroly* nebo snižte *Potvrzení změny* |
 | Zápis do helperu selhal | Helper byl smazán nebo mu chybí některá hodnota. Vytvořte nový a uložte |

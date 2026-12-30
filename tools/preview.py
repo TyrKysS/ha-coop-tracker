@@ -1,6 +1,7 @@
 """Živý náhled detekce nad videem nebo kamerou, bez Home Assistantu.
 
     .venv/bin/python tools/preview.py video.mp4
+    .venv/bin/python tools/preview.py video.mp4 --model data/model.onnx --threshold 0.5
     .venv/bin/python tools/preview.py 0                      # webkamera
     .venv/bin/python tools/preview.py rtsp://uzivatel:heslo@adresa/stream
 
@@ -172,18 +173,19 @@ def draw(frame, hens, zone, args, note):
     return img
 
 
-def load_detector(cpu):
+def load_detector(cpu, model):
     if not cpu and platform.machine() == "arm64" and (
         "CoreMLExecutionProvider" in ort.get_available_providers()
     ):
         # CoreML would keep using the old model if a new one had the same path.
-        version = hashlib.sha256(MODEL.read_bytes()).hexdigest()[:12]
+        version = hashlib.sha256(model.read_bytes()).hexdigest()[:12]
         cache = DATA / "coreml-cache" / version
         cache.mkdir(parents=True, exist_ok=True)
         print("Načítám model, poprvé to trvá asi 20 sekund…", flush=True)
         options = {"ModelFormat": "MLProgram", "ModelCacheDirectory": str(cache)}
-        return Detector(0, [("CoreMLExecutionProvider", options), "CPUExecutionProvider"])
-    return Detector(0)
+        providers = [("CoreMLExecutionProvider", options), "CPUExecutionProvider"]
+        return Detector(0, providers, model)
+    return Detector(0, model=model)
 
 
 def main():
@@ -192,7 +194,8 @@ def main():
     )
     parser.add_argument("source", help="video, číslo kamery nebo adresa streamu")
     parser.add_argument("--expected", type=int, default=0, help="počet slepic (0 = neznámý)")
-    parser.add_argument("--threshold", type=float, default=0.5, help="práh detekce")
+    parser.add_argument("--threshold", type=float, default=0.2, help="práh detekce")
+    parser.add_argument("--model", type=Path, default=MODEL, help="vlastní model .onnx")
     parser.add_argument("--overlap", type=float, default=0.5, help="část slepice v zóně")
     parser.add_argument("--width", type=int, default=1280, help="největší šířka okna")
     parser.add_argument("--cpu", action="store_true", help="počítat jen na CPU jako doplněk")
@@ -201,8 +204,10 @@ def main():
     is_file = Path(args.source).is_file()
     if not is_file and not args.source.isdigit() and "://" not in args.source:
         sys.exit(f"Soubor neexistuje: {args.source}")
+    if not args.model.is_file():
+        sys.exit(f"Model neexistuje: {args.model}")
     DATA.mkdir(exist_ok=True)
-    detector = load_detector(args.cpu)
+    detector = load_detector(args.cpu, args.model)
     capture = cv2.VideoCapture(int(args.source) if args.source.isdigit() else args.source)
     if not capture.isOpened():
         sys.exit("Zdroj nejde otevřít. U webkamery povolte Terminálu přístup ke kameře.")

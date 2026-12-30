@@ -29,6 +29,7 @@
   button.second { background:none; color:var(--accent); border:1px solid var(--accent); margin:0 0 14px; }
   button:disabled { opacity:.45; cursor:default; }
   .warn { color:var(--warn); margin:8px 0 0; }
+  hr { border:0; border-top:1px solid var(--line); margin:16px 0; }
   .ok { color:var(--ok); }
   [hidden] { display:none !important; }
 </style>
@@ -63,6 +64,13 @@
       <button id="save" data-t="save" disabled></button>
       <p id="msg" role="status"></p>
     </form>
+    <hr>
+    <label><span data-t="model"></span>: <output id="modelname"></output>
+      <small data-t="modelHint"></small></label>
+    <input id="modelfile" type="file" accept=".onnx" hidden>
+    <button type="button" id="upload" class="second" data-t="upload"></button>
+    <button type="button" id="reset" class="second" data-t="reset" hidden></button>
+    <p id="modelmsg" role="status"></p>
   </section>
 </main>
 <script>
@@ -104,6 +112,20 @@ const TEXTS = {
     created: 'Helper vytvořen, teď nastavení uložte.',
     createFailed: e => 'Helper nelze vytvořit: ' + e,
     saveFailed: e => 'Uložení selhalo: ' + e,
+    model: 'Model',
+    modelHint: 'Neuronová síť, která hledá slepice. Můžete nahrát vlastní, natrénovanou na svůj kurník (soubor .onnx).',
+    modelDefault: 'výchozí',
+    modelCustom: time => 'vlastní, nahraný ' + time,
+    modelBroken: 'výchozí, nahraný model nejde použít',
+    upload: 'Nahrát vlastní model',
+    reset: 'Vrátit výchozí model',
+    resetConfirm: 'Vrátit výchozí model? Nahraný model se z doplňku smaže.',
+    uploading: percent => `Nahrávám… ${percent} %`,
+    checking: 'Zkouším model…',
+    modelChanged: 'Model změněn. Zkontrolujte rámečky a případně upravte citlivost detekce.',
+    modelFailed: e => 'Model se nezměnil: ' + e,
+    modelInvalid: 'soubor není použitelný model pro tento doplněk',
+    modelTooBig: 'soubor je větší než 200 MB',
     listFailed: e => 'Kamery a helpery nelze načíst: ' + e,
   },
   en: {
@@ -141,6 +163,20 @@ const TEXTS = {
     created: 'Helper created. Now save the settings.',
     createFailed: e => 'The helper could not be created: ' + e,
     saveFailed: e => 'Saving failed: ' + e,
+    model: 'Model',
+    modelHint: 'The neural network that finds the hens. You can upload your own, trained on your coop (an .onnx file).',
+    modelDefault: 'default',
+    modelCustom: time => 'custom, uploaded ' + time,
+    modelBroken: 'default, the uploaded model cannot be used',
+    upload: 'Upload a custom model',
+    reset: 'Return to the default model',
+    resetConfirm: 'Return to the default model? The uploaded model will be deleted from the app.',
+    uploading: percent => `Uploading… ${percent} %`,
+    checking: 'Trying the model…',
+    modelChanged: 'Model changed. Check the boxes and adjust the detection threshold if needed.',
+    modelFailed: e => 'The model was not changed: ' + e,
+    modelInvalid: 'the file is not a usable model for this app',
+    modelTooBig: 'the file is larger than 200 MB',
     listFailed: e => 'Cameras and helpers could not be loaded: ' + e,
   },
 };
@@ -150,7 +186,7 @@ function setLanguage(code) {
   document.documentElement.lang = $('lang').value = lang;
   document.querySelectorAll('[data-t]').forEach(e => e.textContent = t[e.dataset.t]);
   for (const k of ['camera', 'helper']) form[k].options[0].text = t.choose;
-  $('msg').textContent = '';
+  $('msg').textContent = $('modelmsg').textContent = '';
   if (last) apply(last);
 }
 $('lang').onchange = e => {
@@ -214,6 +250,11 @@ function apply(s) {
   $('helperr').hidden = !!s.settings.helper && !s.helper_error;
   $('helperr').textContent = !s.settings.helper ? t.noHelper
     : s.helper_error ? t.helperError(t[s.helper_error.code] || s.helper_error.text) : '';
+  const m = s.model;
+  $('modelname').value = m.failed ? t.modelBroken : m.uploaded_at
+    ? t.modelCustom(new Date(m.uploaded_at * 1000).toLocaleString(lang, { dateStyle: 'medium', timeStyle: 'short' })) : t.modelDefault;
+  $('modelname').className = m.failed ? 'warn' : '';
+  $('reset').hidden = !m.uploaded_at;
   $('img').hidden = !s.has_frame; $('empty').hidden = s.has_frame;
   $('empty').textContent = s.settings.camera ? t.waiting : t.start;
   if (s.has_frame && s.seq !== seq) { seq = s.seq; $('img').src = 'api/frame?' + seq; }
@@ -240,6 +281,39 @@ form.onsubmit = async e => {
     saves++; dirty = false; $('msg').textContent = t.saved; apply(s);
   } catch (err) { $('msg').textContent = t.saveFailed(err.message); $('save').disabled = false; }
 };
+// fetch() cannot report upload progress.
+function send(method, file) {
+  return new Promise((done, fail) => {
+    const x = new XMLHttpRequest();
+    x.open(method, 'api/model');
+    x.upload.onprogress = e => {
+      if (file) $('modelmsg').textContent = e.loaded < e.total ? t.uploading(Math.floor(e.loaded / e.total * 100)) : t.checking;
+    };
+    x.onerror = () => fail(Error(t.offline));
+    x.onload = () => {
+      let s = {};
+      try { s = JSON.parse(x.responseText); } catch { /* an error page from a proxy */ }
+      if (x.status === 200) done(s); else fail(Error(t[s.error] || s.error || 'HTTP ' + x.status));
+    };
+    if (file) x.setRequestHeader('Content-Type', 'application/octet-stream');
+    x.send(file);
+  });
+}
+async function changeModel(method, file) {
+  $('upload').disabled = $('reset').disabled = true; $('modelmsg').textContent = t.checking;
+  try {
+    const s = await send(method, file);
+    saves++; apply(s); $('modelmsg').textContent = t.modelChanged;
+  } catch (err) { $('modelmsg').textContent = t.modelFailed(err.message); }
+  $('upload').disabled = $('reset').disabled = false;
+}
+$('upload').onclick = () => $('modelfile').click();
+$('modelfile').onchange = e => {
+  const file = e.target.files[0];
+  e.target.value = ''; // so that the same file can be chosen again
+  if (file) changeModel('POST', file);
+};
+$('reset').onclick = () => { if (confirm(t.resetConfirm)) changeModel('DELETE'); };
 $('create').onclick = async () => {
   $('create').disabled = true;
   try {

@@ -1,9 +1,10 @@
-"""Rebuilds coop_tracker/model/detector.onnx.
+"""Exports a model for the app.
 
 uv run --python 3.13 --with torch,torchvision,transformers,onnx,onnxscript,pillow tools/export_model.py [model] [out.onnx]
 
-Without arguments it exports the original weights, `data/model` exports the
-result of tools/train.py.
+Without arguments it rebuilds the default model in the app from the original weights.
+`data/model` exports the result of tools/train.py to `data/model.onnx`, which can be
+uploaded in the web interface of the app.
 """
 
 import sys
@@ -15,9 +16,12 @@ import torch
 from onnx import TensorProto, helper, numpy_helper
 from transformers import DFineForObjectDetection
 
-SOURCE = sys.argv[1] if len(sys.argv) > 1 else "ustc-community/dfine-medium-obj365"
-DEFAULT_OUT = Path(__file__).parent.parent / "coop_tracker" / "model" / "detector.onnx"
-OUT = Path(sys.argv[2]) if len(sys.argv) > 2 else DEFAULT_OUT
+if len(sys.argv) > 1:
+    SOURCE = sys.argv[1].rstrip("/")
+    OUT = Path(sys.argv[2] if len(sys.argv) > 2 else f"{SOURCE}.onnx")
+else:
+    SOURCE = "ustc-community/dfine-medium-obj365"
+    OUT = Path(__file__).parent.parent / "coop_tracker" / "model" / "detector.onnx"
 
 
 class Wrapper(torch.nn.Module):

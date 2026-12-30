@@ -27,7 +27,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 from PIL import Image
-from preview import DATA, GREEN, WHITE, YELLOW, load_detector, picture_area, text
+from preview import DATA, GREEN, MODEL, WHITE, YELLOW, load_detector, picture_area, text
 
 from coop.logic import Detection, one_box_per_hen
 
@@ -115,7 +115,7 @@ def prepare(args):
     print(f"Čtu {len(indices)} snímků…", flush=True)
     frames = varied(list(read_frames(video, indices)))
 
-    detector = load_detector(cpu=False)
+    detector = load_detector(False, args.model)
     proposals = [(i, f, propose(detector, f, args.hens)) for i, f in frames]
     # Half of the set are frames the model struggles with, the rest is spread evenly.
     unsure = [
@@ -268,6 +268,7 @@ def main():
     p.add_argument("--hens", type=int, required=True, help="kolik slepic je v kurníku")
     p.add_argument("--count", type=int, default=150, help="kolik snímků vybrat")
     p.add_argument("--every", type=float, default=6, help="rozestup v sekundách")
+    p.add_argument("--model", type=Path, default=MODEL, help="model .onnx pro návrh rámečků")
     p.add_argument("--skip-end", type=float, default=15, help="kolik sekund konce vynechat")
     p.set_defaults(run=prepare)
     commands.add_parser("check", help="zkontrolovat rámečky").set_defaults(run=check)

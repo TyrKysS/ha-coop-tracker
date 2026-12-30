@@ -1,5 +1,5 @@
 name: Coop Tracker
-version: "0.3.1"
+version: "0.4.0"
 slug: coop_tracker
 description: Detects from a camera whether hens are on the roost / Pozná z kamery, zda jsou slepice na bidle
 url: https://github.com/TyrKysS/ha-coop-tracker
@@ -9,6 +9,7 @@ arch:
 stage: experimental
 homeassistant_api: true
 ingress: true
+ingress_stream: true
 panel_icon: mdi:bird
 panel_title: Coop Tracker
 options:

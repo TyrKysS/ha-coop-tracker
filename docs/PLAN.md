@@ -13,7 +13,8 @@ kamera v HA ──snímek──> detektor (D-FINE, ONNX) ──> zóna + počet 
 | Snímky přes entitu kamery v HA | Funguje s každou kamerou v HA, není třeba řešit RTSP a hesla |
 | D-FINE-M / Objects365 | Zná přímo třídu „Chicken“, kterou COCO nemá; licence Apache-2.0 |
 | ONNX Runtime na CPU | Běží na x86 i Raspberry Pi bez akcelerátoru |
-| Model uložený v repozitáři | Instalace funguje i u soukromého repozitáře |
+| Výchozí model uložený v repozitáři | Instalace funguje i u soukromého repozitáře |
+| Vlastní model se nahrává do `/data` | Dotrénování nevyžaduje novou verzi doplňku; výchozí zůstává původní, obecný model |
 | Výstup do helperu (rozbalovací nabídka) | Žádný další doplněk; hodnota přežije restart HA |
 | Žádná pravidla v doplňku | Doplněk jen hlásí, kde slepice jsou. Zbytek patří do automatizací |
 | Stavy se vylučují (`all`/`some`/`none`) | Jednoznačné spouštění automatizací |
@@ -51,6 +52,7 @@ prakticky stejné (95 % → 94 %).
 - Natěsnané slepice v bedně zůstávají slabé místo, přidat další označené snímky.
 - Model se přizpůsobil jednomu kurníku a na cizích fotografiích má víc omylů. Před
   zveřejněním přidat snímky z jiných kurníků nebo dodávat původní model.
+  Od 0.4.0 se dodává původní model a dotrénovaný se nahrává ve webovém rozhraní.
 
 ### 4. Zveřejnění
 - Hotové obrazy v GHCR místo sestavování u uživatele, ikona.

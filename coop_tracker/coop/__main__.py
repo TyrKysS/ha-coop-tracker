@@ -11,15 +11,18 @@ import aiohttp
 from aiohttp import web
 
 from . import homeassistant
-from .detector import Detector
+from .models import MAX_SIZE, ModelStore
 from .output import HELPER_NAMES, OPTIONS, HelperOutput, helper_language
 from .settings import Settings
 from .tracker import Tracker
 
+log = logging.getLogger("coop")
 DATA = Path(os.environ.get("DATA_DIR", "/data"))
 STATIC = Path(__file__).parent / "static"
 INGRESS_IP = "172.30.32.2"
 TRACKER = web.AppKey("tracker", Tracker)
+MODELS = web.AppKey("models", ModelStore)
+MODEL_LOCK = web.AppKey("model_lock", asyncio.Lock)
 HTTP = web.AppKey("http", aiohttp.ClientSession)
 
 
@@ -44,7 +47,11 @@ async def index(_: web.Request) -> web.StreamResponse:
 
 
 async def status(request: web.Request) -> web.Response:
-    return web.json_response(request.app[TRACKER].status())
+    return web.json_response(full_status(request.app))
+
+
+def full_status(app: web.Application) -> dict:
+    return app[TRACKER].status() | {"model": app[MODELS].status()}
 
 
 async def frame(request: web.Request) -> web.Response:
@@ -86,7 +93,42 @@ async def put_settings(request: web.Request) -> web.Response:
         tracker.update_settings(Settings.parse(await request.json()))
     except ValueError as e:
         return web.json_response({"error": str(e)}, status=400)
-    return web.json_response(tracker.status())
+    return web.json_response(full_status(request.app))
+
+
+async def upload_model(request: web.Request) -> web.Response:
+    # The body is the bare file. It has to be a POST: that is the only method Supervisor
+    # streams (ingress_stream), other requests are limited to 16 MB.
+    models = request.app[MODELS]
+    async with request.app[MODEL_LOCK]:
+        try:
+            size = 0
+            with models.upload.open("wb") as file:
+                async for chunk in request.content.iter_chunked(1024 * 1024):
+                    size += len(chunk)
+                    if size > MAX_SIZE:
+                        return web.json_response({"error": "modelTooBig"}, status=413)
+                    file.write(chunk)
+            detector = await asyncio.to_thread(models.install)
+        except ValueError as e:
+            log.warning("Uploaded model refused: %s", e)
+            return web.json_response({"error": "modelInvalid"}, status=400)
+        except OSError as e:  # full disk, or the browser went away
+            log.warning("Uploading a model failed: %s", e)
+            return web.json_response({"error": str(e)}, status=500)
+        finally:
+            models.upload.unlink(missing_ok=True)
+        request.app[TRACKER].use_detector(detector)
+    log.info("Using an uploaded model")
+    return web.json_response(full_status(request.app))
+
+
+async def reset_model(request: web.Request) -> web.Response:
+    async with request.app[MODEL_LOCK]:
+        detector = await asyncio.to_thread(request.app[MODELS].reset)
+        request.app[TRACKER].use_detector(detector)
+    log.info("Using the default model")
+    return web.json_response(full_status(request.app))
 
 
 async def main() -> None:
@@ -105,16 +147,20 @@ async def main() -> None:
 
     async with homeassistant.client() as http:
         output = HelperOutput(http)
-        tracker = Tracker(DATA / "settings.json", Detector(), http, output)
+        models = ModelStore(DATA)
+        tracker = Tracker(DATA / "settings.json", models.load(), http, output)
 
         app = web.Application(middlewares=[ingress_only, home_assistant_errors])
         app[TRACKER], app[HTTP] = tracker, http
+        app[MODELS], app[MODEL_LOCK] = models, asyncio.Lock()
         app.router.add_get("/", index)
         app.router.add_get("/api/status", status)
         app.router.add_get("/api/frame", frame)
         app.router.add_get("/api/choices", choices)
         app.router.add_post("/api/helper", create_helper)
         app.router.add_put("/api/settings", put_settings)
+        app.router.add_post("/api/model", upload_model)
+        app.router.add_delete("/api/model", reset_model)
         runner = web.AppRunner(app)
         await runner.setup()
         await web.TCPSite(runner, port=int(os.environ.get("PORT", "8099"))).start()

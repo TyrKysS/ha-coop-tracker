@@ -47,6 +47,14 @@ class Tracker:
             self.frame, self.detections, self.checked_at = None, [], None
         self.settings = new
         self._output.use(new.helper)
+        self._restart()
+
+    def use_detector(self, detector: Detector) -> None:
+        self._detector = detector
+        self._restart()
+
+    def _restart(self) -> None:
+        """Forget earlier results, they no longer say anything about the new ones."""
         self._debounce.reset()
         self._failures = 0
         self._output.publish(None)
@@ -86,12 +94,12 @@ class Tracker:
                 pass
 
     async def _check(self) -> None:
-        s = self.settings
+        s, detector = self.settings, self._detector
         try:
             frame = await homeassistant.snapshot(self._http, s.camera)
-            found = await asyncio.to_thread(self._detector.detect, frame, s.threshold)
+            found = await asyncio.to_thread(detector.detect, frame, s.threshold)
         except (aiohttp.ClientError, TimeoutError, UnidentifiedImageError, OSError) as e:
-            if s is not self.settings:
+            if s is not self.settings or detector is not self._detector:
                 return
             self._failures += 1
             self.error = str(e) or type(e).__name__
@@ -100,8 +108,8 @@ class Tracker:
                 self._debounce.reset()
                 self._output.publish(None)
             return
-        if s is not self.settings:
-            return  # settings changed meanwhile, this result is no longer valid
+        if s is not self.settings or detector is not self._detector:
+            return  # settings or the model changed meanwhile, this result is no longer valid
 
         self._failures, self.error = 0, None
         self.frame, self.detections = frame, found

@@ -46,8 +46,10 @@ uv run --python 3.13 --with torch,torchvision,transformers,onnx,onnxscript,pillo
   tools/export_model.py data/model
 ```
 
-The last command replaces the model in the app. Pictures and trained weights stay in `data/`,
-which git ignores.
+The last command creates `data/model.onnx`. Try it on a video with
+`tools/preview.py video.mp4 --model data/model.onnx --threshold 0.5`, then upload it under
+**Model** in the web interface of the app. Pictures and models stay in `data/`, which git
+ignores. Without arguments, `export_model.py` rebuilds the default model in the app.
 
 ## Run the app outside Home Assistant
 

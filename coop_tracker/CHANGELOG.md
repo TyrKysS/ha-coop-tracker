@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.4.0
+
+- You can upload your own detection model in the web interface. It is kept when the app is
+  updated, and you can return to the default model at any time.
+- **The default model is again the original one**, not the one trained on a single coop. The
+  default detection threshold for new installations is therefore 20 % again. If you update from
+  an older version, upload your own model or lower *Detection threshold* to about 20 %, and
+  check the counts before you let the app control a door.
+
+*Česky:* Ve webovém rozhraní jde nahrát vlastní model. Aktualizace doplňku ho nesmaže a kdykoli
+se můžete vrátit k výchozímu. **Výchozí je znovu původní model**, ne ten dotrénovaný v jediném
+kurníku, a nové instalace proto mají výchozí citlivost zase 20 %. Po aktualizaci ze starší verze
+nahrajte vlastní model, nebo snižte *Citlivost detekce* asi na 20 %, a než doplňku svěříte
+dvířka, zkontrolujte počty.
+
 ## 0.3.1
 
 - The detector was trained on 70 more pictures from a second day. It no longer takes a food

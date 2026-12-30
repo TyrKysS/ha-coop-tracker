@@ -17,7 +17,7 @@ class Settings:
     zone: Box | None = None
     expected: int = 0  # 0 = flock size unknown
     interval: int = 10  # seconds between checks
-    threshold: float = 0.5  # minimum detection score
+    threshold: float = 0.2  # minimum detection score
     min_overlap: float = 0.5  # share of the hen that must be inside the zone
     checks: int = 3  # equal results in a row needed to change state
 

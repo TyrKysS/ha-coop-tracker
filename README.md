@@ -31,11 +31,12 @@ Assistant. What happens next is up to your own automations.
   `None on roost` and `Unknown`.
 - **Any camera** that is available in Home Assistant as a `camera` entity.
 - **Web interface** for choosing the camera and drawing the zone, in English and Czech.
+- **Your own model**: train the detector on your coop and upload it in the web interface.
 - **Few dependencies**: no MQTT broker, cloud account or graphics card is needed.
 
 > [!WARNING]
 > This app is experimental. Do not rely on it as the only protection of your animals. The
-> detector was fine-tuned on a single coop with four brown hens, so read the
+> default model often miscounts hens that sit close together, so read the
 > [limitations][limitations] before you let it control a door.
 
 ## Installation

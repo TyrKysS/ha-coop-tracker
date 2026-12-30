@@ -14,16 +14,29 @@ SIZE = 640
 # Objects365: wild bird, duck, pigeon, chicken, goose, parrot. Inside a coop every
 # bird is a hen, and accepting similar classes helps with poor infrared images.
 BIRD_CLASSES = [57, 137, 165, 222, 242, 320]
+CLASSES = 366
 
 
 class Detector:
-    def __init__(self, threads: int = 2, providers: list | None = None) -> None:
+    def __init__(
+        self, threads: int = 2, providers: list | None = None, model: Path = MODEL
+    ) -> None:
+        """Load and try out a model. Raises ValueError when it cannot be used."""
         opts = ort.SessionOptions()
         opts.intra_op_num_threads = threads  # 2 leaves CPU for Home Assistant
         opts.log_severity_level = 3
-        self._session = ort.InferenceSession(
-            MODEL, opts, providers=providers or ["CPUExecutionProvider"]
-        )
+        try:
+            self._session = ort.InferenceSession(
+                model, opts, providers=providers or ["CPUExecutionProvider"]
+            )
+            blank = np.zeros((1, 3, SIZE, SIZE), dtype=np.float32)
+            logits, boxes = self._session.run(["logits", "boxes"], {"images": blank})
+        except Exception as e:  # ONNX Runtime has no common base class for its errors
+            raise ValueError(f"not a usable detection model: {e}") from e
+        if logits.shape != (1, boxes.shape[1], CLASSES) or boxes.shape[2:] != (4,):
+            raise ValueError(f"unexpected model output: {logits.shape}, {boxes.shape}")
+        if not (np.isfinite(logits).all() and np.isfinite(boxes).all()):
+            raise ValueError("the model returns invalid numbers")
 
     def detect(self, jpeg: bytes, threshold: float) -> list[Detection]:
         return self.detect_image(Image.open(io.BytesIO(jpeg)), threshold)
@@ -31,7 +44,7 @@ class Detector:
     def detect_image(self, image: Image.Image, threshold: float) -> list[Detection]:
         image = image.convert("RGB").resize((SIZE, SIZE), Image.Resampling.BILINEAR)
         pixels = np.asarray(image, dtype=np.float32).transpose(2, 0, 1)[None] / 255
-        logits, boxes = self._session.run(None, {"images": pixels})
+        logits, boxes = self._session.run(["logits", "boxes"], {"images": pixels})
 
         scores = (1 / (1 + np.exp(-logits[0][:, BIRD_CLASSES]))).max(axis=1)
         found: list[Detection] = []

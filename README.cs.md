@@ -29,11 +29,12 @@ v Home Assistantu. Co se má stát dál, určíte vlastní automatizací.
   `Část na bidle`, `Žádná na bidle` a `Neznámý`.
 - **Libovolná kamera**, která je v Home Assistantu jako entita `camera`.
 - **Webové rozhraní** pro výběr kamery a nakreslení zóny, v češtině a angličtině.
+- **Vlastní model**: detektor můžete dotrénovat na svém kurníku a nahrát ve webovém rozhraní.
 - **Nic navíc**: není potřeba MQTT broker, cloudový účet ani grafická karta.
 
 > [!WARNING]
-> Doplněk je experimentální. Nespoléhejte na něj jako na jedinou ochranu zvířat. Detektor byl
-> dotrénován v jediném kurníku se čtyřmi hnědými slepicemi, proto si před ovládáním dvířek
+> Doplněk je experimentální. Nespoléhejte na něj jako na jedinou ochranu zvířat. Výchozí
+> model často špatně spočítá slepice natěsnané u sebe, proto si před ovládáním dvířek
 > přečtěte, jaká má [omezení][limitations].
 
 ## Instalace
