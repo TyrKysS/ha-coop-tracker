@@ -5,7 +5,7 @@ body:
   - type: textarea
     id: need
     attributes:
-      label: What do you need, and why?
+      label: What is needed, and why?
     validations:
       required: true
   - type: textarea

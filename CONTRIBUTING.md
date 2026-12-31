@@ -34,7 +34,7 @@ No Home Assistant is needed. The source can be a video file, a webcam number or 
 Drag to draw the zone, press space to pause, `+` / `-` to change the threshold, `c` to clear
 the zone and `q` to quit.
 
-## Train on your own coop
+## Train on a specific coop
 
 ```sh
 .venv/bin/python tools/dataset.py prepare video.mp4 --hens 4   # choose frames, suggest boxes
@@ -53,7 +53,7 @@ ignores. Without arguments, `export_model.py` rebuilds the default model in the 
 
 ## Run the app outside Home Assistant
 
-It connects to your Home Assistant with a long-lived access token from your profile:
+It connects to Home Assistant with a long-lived access token from the user profile:
 
 ```sh
 cd coop_tracker && mkdir -p ../data

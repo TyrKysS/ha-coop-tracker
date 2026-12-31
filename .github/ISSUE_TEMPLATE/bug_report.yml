@@ -4,11 +4,11 @@ labels: [bug]
 body:
   - type: markdown
     attributes:
-      value: You can write in English or Czech. Issues are public, so remove tokens, addresses and anything private from logs and pictures.
+      value: English and Czech are both welcome. Issues are public, so remove tokens, addresses and anything private from logs and pictures.
   - type: textarea
     id: problem
     attributes:
-      label: What happened, and what did you expect?
+      label: What happened, and what was expected?
     validations:
       required: true
   - type: input
