@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0
+
+- You can set the hours when the hens are watched. Outside them the app downloads nothing from
+  the camera and the state is `Unknown`. Without the hours it watches all the time, as before.
+
+*Česky:* Jde nastavit čas, kdy se slepice sledují. Mimo něj doplněk z kamery nic nestahuje a stav
+je `Neznámý`. Bez nastaveného času sleduje pořád, stejně jako dosud.
+
 ## 0.4.0
 
 - You can upload your own detection model in the web interface. It is kept when the app is

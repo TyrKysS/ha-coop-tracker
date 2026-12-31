@@ -1,6 +1,7 @@
 """Turns detections into a roost state. No I/O, so it is easy to test."""
 
 from dataclasses import dataclass
+from datetime import time
 from statistics import median
 
 ALL, SOME, NONE = "all", "some", "none"
@@ -88,6 +89,23 @@ def roost_state(inside: int, total: int, expected: int) -> str:
     if inside == total and inside >= expected:
         return ALL
     return SOME
+
+
+def in_window(now: time, start: str, end: str) -> bool:
+    """True when the hens should be watched. Without a window it is always.
+
+    The window may cross midnight. The start belongs to it, the end does not.
+    """
+    if not start:
+        return True
+    a, b = time.fromisoformat(start), time.fromisoformat(end)
+    return a <= now < b if a < b else now >= a or now < b
+
+
+def seconds_until(now: time, clock: str) -> int:
+    target = time.fromisoformat(clock)
+    minutes = (target.hour - now.hour) * 60 + target.minute - now.minute
+    return (minutes * 60 - now.second) % 86400
 
 
 class Debouncer:

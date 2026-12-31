@@ -28,6 +28,7 @@
   button { background:var(--accent); color:var(--card); border:0; font-weight:600; cursor:pointer; }
   button.second { background:none; color:var(--accent); border:1px solid var(--accent); margin:0 0 14px; }
   button:disabled { opacity:.45; cursor:default; }
+  .times { display:flex; gap:8px; align-items:center; }
   .warn { color:var(--warn); margin:8px 0 0; }
   hr { border:0; border-top:1px solid var(--line); margin:16px 0; }
   .ok { color:var(--ok); }
@@ -61,6 +62,9 @@
       <label><span data-t="interval"></span><input name="interval" type="number" min="2" max="3600" required></label>
       <label><span data-t="checks"></span><input name="checks" type="number" min="1" max="60" required>
         <small data-t="checksHint"></small></label>
+      <label><span data-t="window"></span>
+        <span class="times"><input name="active_from" type="time" aria-label="Od / From">–<input name="active_to" type="time" aria-label="Do / To"></span>
+        <small data-t="windowHint"></small></label>
       <button id="save" data-t="save" disabled></button>
       <p id="msg" role="status"></p>
     </form>
@@ -76,6 +80,7 @@
 <script>
 const $ = id => document.getElementById(id), form = $('form'), svg = $('svg');
 const NUM = ['expected', 'threshold', 'min_overlap', 'interval', 'checks'];
+const TIMES = ['active_from', 'active_to'];
 const TEXTS = {
   cs: {
     hint: 'Tažením po obrazu nakreslete oblast bidla. Zeleně jsou slepice v zóně, oranžově mimo ni.',
@@ -91,6 +96,10 @@ const TEXTS = {
     interval: 'Interval kontroly (s)',
     checks: 'Potvrzení změny',
     checksHint: 'Kolik shodných kontrol za sebou změní stav.',
+    window: 'Sledovat jen v čase',
+    windowHint: 'Mimo tento čas se z kamery nic nestahuje a stav je Neznámý. Prázdné = pořád.',
+    windowInvalid: 'vyplňte dva různé časy, nebo nechte obě pole prázdná',
+    inactive: (from, to) => `Teď se nesleduje, jen od ${from} do ${to}`,
     save: 'Uložit',
     saved: 'Uloženo',
     choose: '– vyberte –',
@@ -142,6 +151,10 @@ const TEXTS = {
     interval: 'Check interval (s)',
     checks: 'Confirmations',
     checksHint: 'How many equal results in a row change the state.',
+    window: 'Watch only between',
+    windowHint: 'Outside these hours nothing is downloaded from the camera and the state is Unknown. Empty = always.',
+    windowInvalid: 'enter two different times, or leave both fields empty',
+    inactive: (from, to) => `Not watching now, only from ${from} to ${to}`,
     save: 'Save',
     saved: 'Saved',
     choose: '– choose –',
@@ -235,14 +248,15 @@ function apply(s) {
       if (![...form[k].options].some(o => o.value === s.settings[k])) form[k].add(new Option(s.settings[k], s.settings[k]));
       form[k].value = s.settings[k];
     }
-    NUM.forEach(k => form[k].value = s.settings[k]);
+    [...NUM, ...TIMES].forEach(k => form[k].value = s.settings[k]);
     if (!drag) zone = s.settings.zone;
     labels(); loaded = true;
   }
   hens = s.hens;
   const inside = hens.filter(h => h.inside).length;
   $('state').textContent = !s.settings.camera ? t.noCamera
-    : !s.settings.zone ? t.noZone : t[s.state] || t.detecting;
+    : !s.settings.zone ? t.noZone
+    : !s.active ? t.inactive(s.settings.active_from, s.settings.active_to) : t[s.state] || t.detecting;
   $('state').className = s.state === 'all' ? 'ok' : '';
   $('counts').textContent = s.checked_at
     ? t.counts(inside, hens.length, new Date(s.checked_at * 1000).toLocaleTimeString(lang)) : '';
@@ -271,9 +285,13 @@ async function poll() {
 }
 form.oninput = touch;
 form.onsubmit = async e => {
-  e.preventDefault(); $('save').disabled = true; saves++;
+  e.preventDefault();
+  const [from, to] = TIMES.map(k => form[k].value);
+  if (!from !== !to || (from && from === to)) { $('msg').textContent = t.saveFailed(t.windowInvalid); return; }
+  $('save').disabled = true; saves++;
   const body = { camera: form.camera.value, helper: form.helper.value, zone };
   NUM.forEach(k => body[k] = Number(form[k].value));
+  TIMES.forEach(k => body[k] = form[k].value);
   try {
     const r = await fetch('api/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const s = await r.json();

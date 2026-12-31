@@ -22,7 +22,7 @@ camera in HA ──snapshot──> hen detector ──> zone and count ──> c
 | `All on roost` | `Všechny na bidle` | All hens are in the zone |
 | `Some on roost` | `Část na bidle` | At least one hen is in the zone, but not all |
 | `None on roost` | `Žádná na bidle` | No hen is in the zone |
-| `Unknown` | `Neznámý` | The camera or the app is not working, or the state is still being determined |
+| `Unknown` | `Neznámý` | The camera or the app is not working, the state is still being determined, or it is outside the watched hours |
 
 The app creates the helper in the language you are using at that moment. Switching the web
 interface to another language later does not change the values, so your automations keep
@@ -53,6 +53,11 @@ Hens inside the zone have a green box, the others an orange one.
 | Part of the hen in the zone | 50 % | How much of a hen's box must be inside the zone |
 | Check interval | 10 s | Time between checks |
 | Confirmations | 3 | Number of equal results in a row needed to change the state |
+| Watch only between | empty | Hours when the hens are watched, in the time zone of Home Assistant. They may cross midnight. Empty means always |
+
+Outside the watched hours the app downloads nothing from the camera, except for one picture
+after it starts or after you save the settings, so that you can draw the zone. Hens go to roost
+at a different time in summer and in winter, so adjust the hours during the year.
 
 **If you control a door, always enter the number of hens.** With 0 the app cannot know that
 a hen is missing from the picture.
@@ -165,7 +170,7 @@ kamera v HA ──snímek──> detektor slepic ──> zóna a počet ──> 
 | `Všechny na bidle` | `All on roost` | Všechny slepice jsou v zóně |
 | `Část na bidle` | `Some on roost` | V zóně je aspoň jedna slepice, ale ne všechny |
 | `Žádná na bidle` | `None on roost` | V zóně není žádná slepice |
-| `Neznámý` | `Unknown` | Kamera nebo doplněk nefunguje, případně se stav teprve zjišťuje |
+| `Neznámý` | `Unknown` | Kamera nebo doplněk nefunguje, stav se teprve zjišťuje, nebo je mimo sledovaný čas |
 
 Helper se vytvoří v jazyce, který právě používáte. Pozdější přepnutí jazyka rozhraní už jeho
 hodnoty nezmění, takže vaše automatizace fungují dál.
@@ -195,6 +200,11 @@ Slepice v zóně mají zelený rámeček, ostatní oranžový.
 | Část slepice v zóně | 50 % | Jak velká část rámečku slepice musí být v zóně |
 | Interval kontroly | 10 s | Čas mezi kontrolami |
 | Potvrzení změny | 3 | Kolik shodných výsledků za sebou změní stav |
+| Sledovat jen v čase | prázdné | Kdy se slepice sledují, v časovém pásmu Home Assistantu. Čas může přesahovat půlnoc. Prázdné znamená pořád |
+
+Mimo sledovaný čas doplněk z kamery nic nestahuje, jen jeden snímek po spuštění nebo po uložení
+nastavení, abyste mohli nakreslit zónu. V létě chodí slepice na bidlo jindy než v zimě, proto
+čas během roku upravte.
 
 **Pokud ovládáte dvířka, počet slepic vždy vyplňte.** S nulou doplněk nepozná, že některá
 slepice v záběru chybí.
