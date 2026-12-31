@@ -11,7 +11,6 @@
   main { max-width:1200px; margin:auto; display:grid; gap:16px; grid-template-columns:minmax(0,1fr) 320px; align-items:start; }
   @media (max-width:860px) { main { grid-template-columns:minmax(0,1fr); } }
   section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; }
-  #lang { float:right; width:auto; margin:0 0 0 12px; padding:4px 6px; }
   #state { font-size:20px; font-weight:600; }
   #counts, small { color:var(--dim); }
   #stage { position:relative; margin-top:12px; background:#000; border-radius:6px; overflow:hidden; min-height:200px; }
@@ -28,6 +27,7 @@
   button { background:var(--accent); color:var(--card); border:0; font-weight:600; cursor:pointer; }
   button.second { background:none; color:var(--accent); border:1px solid var(--accent); margin:0 0 14px; }
   button:disabled { opacity:.45; cursor:default; }
+  .times { display:flex; gap:8px; align-items:center; }
   .warn { color:var(--warn); margin:8px 0 0; }
   hr { border:0; border-top:1px solid var(--line); margin:16px 0; }
   .ok { color:var(--ok); }
@@ -35,7 +35,6 @@
 </style>
 <main>
   <section>
-    <select id="lang" aria-label="Language / Jazyk"><option value="cs">Čeština</option><option value="en">English</option></select>
     <div id="state">…</div>
     <div id="counts"></div>
     <div id="stage">
@@ -61,6 +60,9 @@
       <label><span data-t="interval"></span><input name="interval" type="number" min="2" max="3600" required></label>
       <label><span data-t="checks"></span><input name="checks" type="number" min="1" max="60" required>
         <small data-t="checksHint"></small></label>
+      <label><span data-t="window"></span>
+        <span class="times"><input name="active_from" type="time" aria-label="From">–<input name="active_to" type="time" aria-label="To"></span>
+        <small data-t="windowHint"></small></label>
       <button id="save" data-t="save" disabled></button>
       <p id="msg" role="status"></p>
     </form>
@@ -76,123 +78,63 @@
 <script>
 const $ = id => document.getElementById(id), form = $('form'), svg = $('svg');
 const NUM = ['expected', 'threshold', 'min_overlap', 'interval', 'checks'];
-const TEXTS = {
-  cs: {
-    hint: 'Tažením po obrazu nakreslete oblast bidla. Zeleně jsou slepice v zóně, oranžově mimo ni.',
-    camera: 'Kamera',
-    helper: 'Kam zapisovat stav',
-    helperHint: 'Helper typu Rozbalovací nabídka s hodnotami Všechny na bidle, Část na bidle, Žádná na bidle a Neznámý, nebo s jejich anglickou verzí.',
-    create: 'Vytvořit helper',
-    expected: 'Počet slepic',
-    expectedHint: '0 = neznámý. Pak „všechny“ znamená všechny, které kamera právě vidí.',
-    threshold: 'Citlivost detekce',
-    thresholdHint: 'Nižší hodnota najde víc slepic, ale i víc omylů.',
-    overlap: 'Část slepice v zóně',
-    interval: 'Interval kontroly (s)',
-    checks: 'Potvrzení změny',
-    checksHint: 'Kolik shodných kontrol za sebou změní stav.',
-    save: 'Uložit',
-    saved: 'Uloženo',
-    choose: '– vyberte –',
-    all: 'Všechny slepice jsou na bidle',
-    some: 'Na bidle je jen část slepic',
-    none: 'Na bidle není žádná slepice',
-    detecting: 'Zjišťuji stav…',
-    noCamera: 'Není vybraná kamera',
-    noZone: 'Nakreslete zónu bidla',
-    offline: 'Doplněk neodpovídá',
-    counts: (inside, visible, time) => `V zóně ${inside}, vidím ${visible}. Poslední kontrola ${time}`,
-    start: 'Vyberte kameru a uložte nastavení.',
-    waiting: 'Čekám na obraz z kamery…',
-    cameraError: e => 'Chyba kamery: ' + e,
-    noHelper: 'Není vybraný helper, stav se do Home Assistantu nezapisuje.',
-    helperError: e => 'Zápis do helperu selhal: ' + e,
-    missing: 'helper neexistuje',
-    options: 'helperu chybí některá z hodnot',
-    created: 'Helper vytvořen, teď nastavení uložte.',
-    createFailed: e => 'Helper nelze vytvořit: ' + e,
-    saveFailed: e => 'Uložení selhalo: ' + e,
-    model: 'Model',
-    modelHint: 'Neuronová síť, která hledá slepice. Můžete nahrát vlastní, natrénovanou na svůj kurník (soubor .onnx).',
-    modelDefault: 'výchozí',
-    modelCustom: time => 'vlastní, nahraný ' + time,
-    modelBroken: 'výchozí, nahraný model nejde použít',
-    upload: 'Nahrát vlastní model',
-    reset: 'Vrátit výchozí model',
-    resetConfirm: 'Vrátit výchozí model? Nahraný model se z doplňku smaže.',
-    uploading: percent => `Nahrávám… ${percent} %`,
-    checking: 'Zkouším model…',
-    modelChanged: 'Model změněn. Zkontrolujte rámečky a případně upravte citlivost detekce.',
-    modelFailed: e => 'Model se nezměnil: ' + e,
-    modelInvalid: 'soubor není použitelný model pro tento doplněk',
-    modelTooBig: 'soubor je větší než 200 MB',
-    listFailed: e => 'Kamery a helpery nelze načíst: ' + e,
-  },
-  en: {
-    hint: 'Drag over the picture to mark the roost. Hens in the zone are green, the others orange.',
-    camera: 'Camera',
-    helper: 'Write the state to',
-    helperHint: 'A Dropdown helper with the options All on roost, Some on roost, None on roost and Unknown, or with their Czech version.',
-    create: 'Create helper',
-    expected: 'Number of hens',
-    expectedHint: '0 = unknown. "All" then means all that the camera can see right now.',
-    threshold: 'Detection threshold',
-    thresholdHint: 'A lower value finds more hens but makes more mistakes.',
-    overlap: 'Part of the hen in the zone',
-    interval: 'Check interval (s)',
-    checks: 'Confirmations',
-    checksHint: 'How many equal results in a row change the state.',
-    save: 'Save',
-    saved: 'Saved',
-    choose: '– choose –',
-    all: 'All hens are on the roost',
-    some: 'Only some hens are on the roost',
-    none: 'No hen is on the roost',
-    detecting: 'Detecting…',
-    noCamera: 'No camera selected',
-    noZone: 'Mark the roost in the picture',
-    offline: 'The app is not responding',
-    counts: (inside, visible, time) => `${inside} in the zone, ${visible} visible. Last check ${time}`,
-    start: 'Choose a camera and save the settings.',
-    waiting: 'Waiting for the camera…',
-    cameraError: e => 'Camera error: ' + e,
-    noHelper: 'No helper is selected, so the state is not written to Home Assistant.',
-    helperError: e => 'Writing to the helper failed: ' + e,
-    missing: 'the helper does not exist',
-    options: 'the helper lacks some of the options',
-    created: 'Helper created. Now save the settings.',
-    createFailed: e => 'The helper could not be created: ' + e,
-    saveFailed: e => 'Saving failed: ' + e,
-    model: 'Model',
-    modelHint: 'The neural network that finds the hens. You can upload your own, trained on your coop (an .onnx file).',
-    modelDefault: 'default',
-    modelCustom: time => 'custom, uploaded ' + time,
-    modelBroken: 'default, the uploaded model cannot be used',
-    upload: 'Upload a custom model',
-    reset: 'Return to the default model',
-    resetConfirm: 'Return to the default model? The uploaded model will be deleted from the app.',
-    uploading: percent => `Uploading… ${percent} %`,
-    checking: 'Trying the model…',
-    modelChanged: 'Model changed. Check the boxes and adjust the detection threshold if needed.',
-    modelFailed: e => 'The model was not changed: ' + e,
-    modelInvalid: 'the file is not a usable model for this app',
-    modelTooBig: 'the file is larger than 200 MB',
-    listFailed: e => 'Cameras and helpers could not be loaded: ' + e,
-  },
+const TIMES = ['active_from', 'active_to'];
+const t = {
+  hint: 'Drag over the picture to mark the roost. Hens in the zone are green, the others orange.',
+  camera: 'Camera',
+  helper: 'Write the state to',
+  helperHint: 'A Dropdown helper with the options All on roost, Some on roost, None on roost and Unknown.',
+  create: 'Create helper',
+  expected: 'Number of hens',
+  expectedHint: '0 = unknown. "All" then means all that the camera can see right now.',
+  threshold: 'Detection threshold',
+  thresholdHint: 'A lower value finds more hens but makes more mistakes.',
+  overlap: 'Part of the hen in the zone',
+  interval: 'Check interval (s)',
+  checks: 'Confirmations',
+  checksHint: 'How many equal results in a row change the state.',
+  window: 'Watch only between',
+  windowHint: 'Outside these hours nothing is downloaded from the camera and the state is Unknown. Empty = always.',
+  windowInvalid: 'enter two different times, or leave both fields empty',
+  inactive: (from, to) => `Not watching now, only from ${from} to ${to}`,
+  save: 'Save',
+  saved: 'Saved',
+  choose: '– choose –',
+  all: 'All hens are on the roost',
+  some: 'Only some hens are on the roost',
+  none: 'No hen is on the roost',
+  detecting: 'Detecting…',
+  noCamera: 'No camera selected',
+  noZone: 'Mark the roost in the picture',
+  offline: 'The app is not responding',
+  counts: (inside, visible, time) => `${inside} in the zone, ${visible} visible. Last check ${time}`,
+  start: 'Choose a camera and save the settings.',
+  waiting: 'Waiting for the camera…',
+  cameraError: e => 'Camera error: ' + e,
+  noHelper: 'No helper is selected, so the state is not written to Home Assistant.',
+  helperError: e => 'Writing to the helper failed: ' + e,
+  missing: 'the helper does not exist',
+  options: 'the helper lacks some of the options',
+  created: 'Helper created. Now save the settings.',
+  createFailed: e => 'The helper could not be created: ' + e,
+  saveFailed: e => 'Saving failed: ' + e,
+  model: 'Model',
+  modelHint: 'The neural network that finds the hens. A custom one, trained on a specific coop, can be uploaded (an .onnx file).',
+  modelDefault: 'default',
+  modelCustom: time => 'custom, uploaded ' + time,
+  modelBroken: 'default, the uploaded model cannot be used',
+  upload: 'Upload a custom model',
+  reset: 'Return to the default model',
+  resetConfirm: 'Return to the default model? The uploaded model will be deleted from the app.',
+  uploading: percent => `Uploading… ${percent} %`,
+  checking: 'Trying the model…',
+  modelChanged: 'Model changed. Check the boxes and adjust the detection threshold if needed.',
+  modelFailed: e => 'The model was not changed: ' + e,
+  modelInvalid: 'the file is not a usable model for this app',
+  modelTooBig: 'the file is larger than 200 MB',
+  listFailed: e => 'Cameras and helpers could not be loaded: ' + e,
 };
-let lang = 'en', t = TEXTS.en, last = null;
-function setLanguage(code) {
-  lang = TEXTS[code] ? code : 'en'; t = TEXTS[lang];
-  document.documentElement.lang = $('lang').value = lang;
-  document.querySelectorAll('[data-t]').forEach(e => e.textContent = t[e.dataset.t]);
-  for (const k of ['camera', 'helper']) form[k].options[0].text = t.choose;
-  $('msg').textContent = $('modelmsg').textContent = '';
-  if (last) apply(last);
-}
-$('lang').onchange = e => {
-  try { localStorage.setItem('coop-language', e.target.value); } catch { /* storage may be blocked */ }
-  setLanguage(e.target.value);
-};
+document.querySelectorAll('[data-t]').forEach(e => e.textContent = t[e.dataset.t]);
 let zone = null, hens = [], seq = -1, loaded = false, dirty = false, drag = null, saves = 0;
 
 function rect(b, cls) {
@@ -229,30 +171,30 @@ svg.onpointerup = svg.onpointercancel = e => {
 };
 
 function apply(s) {
-  last = s;
   if (!loaded || !dirty) {
     for (const k of ['camera', 'helper']) {
       if (![...form[k].options].some(o => o.value === s.settings[k])) form[k].add(new Option(s.settings[k], s.settings[k]));
       form[k].value = s.settings[k];
     }
-    NUM.forEach(k => form[k].value = s.settings[k]);
+    [...NUM, ...TIMES].forEach(k => form[k].value = s.settings[k]);
     if (!drag) zone = s.settings.zone;
     labels(); loaded = true;
   }
   hens = s.hens;
   const inside = hens.filter(h => h.inside).length;
   $('state').textContent = !s.settings.camera ? t.noCamera
-    : !s.settings.zone ? t.noZone : t[s.state] || t.detecting;
+    : !s.settings.zone ? t.noZone
+    : !s.active ? t.inactive(s.settings.active_from, s.settings.active_to) : t[s.state] || t.detecting;
   $('state').className = s.state === 'all' ? 'ok' : '';
   $('counts').textContent = s.checked_at
-    ? t.counts(inside, hens.length, new Date(s.checked_at * 1000).toLocaleTimeString(lang)) : '';
+    ? t.counts(inside, hens.length, new Date(s.checked_at * 1000).toLocaleTimeString()) : '';
   $('camerr').hidden = !s.error; $('camerr').textContent = s.error ? t.cameraError(s.error) : '';
   $('helperr').hidden = !!s.settings.helper && !s.helper_error;
   $('helperr').textContent = !s.settings.helper ? t.noHelper
     : s.helper_error ? t.helperError(t[s.helper_error.code] || s.helper_error.text) : '';
   const m = s.model;
   $('modelname').value = m.failed ? t.modelBroken : m.uploaded_at
-    ? t.modelCustom(new Date(m.uploaded_at * 1000).toLocaleString(lang, { dateStyle: 'medium', timeStyle: 'short' })) : t.modelDefault;
+    ? t.modelCustom(new Date(m.uploaded_at * 1000).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })) : t.modelDefault;
   $('modelname').className = m.failed ? 'warn' : '';
   $('reset').hidden = !m.uploaded_at;
   $('img').hidden = !s.has_frame; $('empty').hidden = s.has_frame;
@@ -271,9 +213,13 @@ async function poll() {
 }
 form.oninput = touch;
 form.onsubmit = async e => {
-  e.preventDefault(); $('save').disabled = true; saves++;
+  e.preventDefault();
+  const [from, to] = TIMES.map(k => form[k].value);
+  if (!from !== !to || (from && from === to)) { $('msg').textContent = t.saveFailed(t.windowInvalid); return; }
+  $('save').disabled = true; saves++;
   const body = { camera: form.camera.value, helper: form.helper.value, zone };
   NUM.forEach(k => body[k] = Number(form[k].value));
+  TIMES.forEach(k => body[k] = form[k].value);
   try {
     const r = await fetch('api/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const s = await r.json();
@@ -317,7 +263,7 @@ $('reset').onclick = () => { if (confirm(t.resetConfirm)) changeModel('DELETE');
 $('create').onclick = async () => {
   $('create').disabled = true;
   try {
-    const r = await fetch('api/helper?language=' + lang, { method: 'POST' }), h = await r.json();
+    const r = await fetch('api/helper', { method: 'POST' }), h = await r.json();
     if (!r.ok) throw Error(h.error);
     form.helper.add(new Option(h.name, h.id)); form.helper.value = h.id; touch();
     $('msg').textContent = t.created;
@@ -325,10 +271,7 @@ $('create').onclick = async () => {
   $('create').disabled = false;
 };
 (async () => {
-  for (const k of ['camera', 'helper']) form[k].add(new Option('', ''));
-  let saved = null;
-  try { saved = localStorage.getItem('coop-language'); } catch { /* storage may be blocked */ }
-  setLanguage(saved || (/^(cs|sk)/i.test(navigator.language) ? 'cs' : 'en'));
+  for (const k of ['camera', 'helper']) form[k].add(new Option(t.choose, ''));
   try {
     const r = await fetch('api/choices'), list = await r.json();
     if (!r.ok) throw Error(list.error);

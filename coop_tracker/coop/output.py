@@ -11,8 +11,8 @@ from .logic import ALL, NONE, SOME
 log = logging.getLogger(__name__)
 
 UNKNOWN = "unknown"
-# Automations depend on these values, so never change them. The language is given by the
-# options of the selected helper, not by the language of the web UI.
+# Automations depend on these values, so never change them. New helpers are
+# English. Older versions also created Czech ones, which have to keep working.
 OPTIONS = {
     "cs": {
         ALL: "Všechny na bidle",
@@ -27,7 +27,7 @@ OPTIONS = {
         UNKNOWN: "Unknown",
     },
 }
-HELPER_NAMES = {"cs": "Slepice na bidle", "en": "Hens on roost"}
+HELPER_NAME = "Hens on roost"
 # Repeated writes correct manual changes and keep `last_reported` fresh, which lets
 # automations notice that the app has stopped.
 REPEAT = 60

@@ -3,6 +3,8 @@
 import asyncio
 import logging
 import time
+from datetime import datetime
+from datetime import time as clock
 from pathlib import Path
 from typing import Any
 
@@ -11,7 +13,14 @@ from PIL import UnidentifiedImageError
 
 from . import homeassistant, settings
 from .detector import Detector
-from .logic import Debouncer, Detection, in_zone, roost_state
+from .logic import (
+    Debouncer,
+    Detection,
+    in_window,
+    in_zone,
+    roost_state,
+    seconds_until,
+)
 from .output import HelperOutput
 
 log = logging.getLogger(__name__)
@@ -33,7 +42,9 @@ class Tracker:
         self._wake = asyncio.Event()
         self._debounce = Debouncer()
         self._failures = 0
+        self._preview = True  # one picture is needed even outside the watched hours
         self.settings = settings.load(path)
+        self.active = True
         output.use(self.settings.helper)
         self.frame: bytes | None = None
         self.detections: list[Detection] = []
@@ -57,6 +68,7 @@ class Tracker:
         """Forget earlier results, they no longer say anything about the new ones."""
         self._debounce.reset()
         self._failures = 0
+        self._preview = True
         self._output.publish(None)
         self._wake.set()
 
@@ -75,6 +87,7 @@ class Tracker:
         return {
             "settings": self.settings.to_dict(),
             "state": self._debounce.state,
+            "active": self.active,
             "hens": self._hens(),
             "seq": self.seq,
             "has_frame": self.frame is not None,
@@ -86,12 +99,36 @@ class Tracker:
     async def run(self) -> None:
         while True:
             self._wake.clear()
-            if self.settings.camera:
+            s = self.settings
+            self._set_active(in_window(self._now(), s.active_from, s.active_to))
+            if s.camera and (self.active or self._preview):
                 await self._check()
             try:
-                await asyncio.wait_for(self._wake.wait(), self.settings.interval)
+                await asyncio.wait_for(self._wake.wait(), self._pause())
             except TimeoutError:
                 pass
+
+    @staticmethod
+    def _now() -> clock:
+        return datetime.now().time()
+
+    def _pause(self) -> int:
+        """Seconds to the next check, but never past a change of the watched hours."""
+        s = self.settings
+        if not s.active_from:
+            return s.interval
+        if self.active:
+            return min(s.interval, seconds_until(self._now(), s.active_to) + 1)
+        return min(60, seconds_until(self._now(), s.active_from) + 1)
+
+    def _set_active(self, active: bool) -> None:
+        if active != self.active:
+            log.info("Watching the hens" if active else "Outside the watched hours")
+            self._failures, self.error = 0, None
+        self.active = active
+        if not active:
+            self._debounce.reset()
+            self._output.publish(None)
 
     async def _check(self) -> None:
         s, detector = self.settings, self._detector
@@ -111,11 +148,11 @@ class Tracker:
         if s is not self.settings or detector is not self._detector:
             return  # settings or the model changed meanwhile, this result is no longer valid
 
-        self._failures, self.error = 0, None
+        self._failures, self.error, self._preview = 0, None, False
         self.frame, self.detections = frame, found
         self.seq += 1
         self.checked_at = time.time()
-        if s.zone is None:
+        if s.zone is None or not self.active:
             return
 
         inside = sum(h["inside"] for h in self._hens())

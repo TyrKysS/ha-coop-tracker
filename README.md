@@ -7,45 +7,44 @@
 ![Supports aarch64 Architecture][aarch64-shield]
 ![Supports amd64 Architecture][amd64-shield]
 
-Know whether your hens are on the roost, using a camera in the coop.
-
-**English** | [Čeština](README.cs.md)
+Detects whether hens are on the roost, using a camera in the coop.
 
 ## About
 
-In the evening hens go to roost on their own. Before you close the coop door or turn off
-the light, you want to know that all of them are really there. A timer or a light sensor
-cannot tell you that, but a camera can.
+In the evening hens go to roost on their own. Before the coop door closes or the
+light goes off, it is good to know that all of them are really there. A timer or a light
+sensor cannot tell, but a camera can.
 
-Coop Tracker finds the hens in the camera picture, compares their position with a zone you
-draw around the roost, and writes the result to a dropdown helper (`input_select`) in Home
-Assistant. What happens next is up to your own automations.
+Coop Tracker finds the hens in the camera picture, compares their position with a zone
+drawn around the roost, and writes the result to a dropdown helper (`input_select`) in Home
+Assistant. What happens next is up to the automations that use it.
 
 [:books: Read the full app documentation][docs]
 
 ## Features
 
-- **Local**: pictures are processed in memory on your Home Assistant machine and are not
+- **Local**: pictures are processed in memory on the Home Assistant machine and are not
   sent anywhere.
 - **Simple result**: one helper with four values: `All on roost`, `Some on roost`,
   `None on roost` and `Unknown`.
 - **Any camera** that is available in Home Assistant as a `camera` entity.
-- **Web interface** for choosing the camera and drawing the zone, in English and Czech.
-- **Your own model**: train the detector on your coop and upload it in the web interface.
+- **Web interface** for choosing the camera and drawing the zone.
+- **Custom model**: the detector can be trained on a specific coop and uploaded in the web
+  interface.
 - **Few dependencies**: no MQTT broker, cloud account or graphics card is needed.
 
 > [!WARNING]
-> This app is experimental. Do not rely on it as the only protection of your animals. The
+> This app is experimental. Do not rely on it as the only protection of the animals. The
 > default model often miscounts hens that sit close together, so read the
-> [limitations][limitations] before you let it control a door.
+> [limitations][limitations] before letting it control a door.
 
 ## Installation
 
-You need Home Assistant OS or Supervised on `amd64` or `aarch64`.
+Requires Home Assistant OS or Supervised on `amd64` or `aarch64`.
 
-1. Add this repository to your Home Assistant:
+1. Add this repository to Home Assistant:
 
-   [![Open your Home Assistant instance and show the add app repository dialog with a specific repository URL pre-filled.][add-repo-shield]][add-repo]
+   [![Open a Home Assistant instance and show the add app repository dialog with a specific repository URL pre-filled.][add-repo-shield]][add-repo]
 
    Or open **Settings → Apps** (Add-ons in older versions) **→ store → ⋮ → Repositories**
    and add this URL:
@@ -68,7 +67,7 @@ Changes in each version are listed in the [changelog](coop_tracker/CHANGELOG.md)
 ## Contributing
 
 Contributions are welcome. The [contribution guide](CONTRIBUTING.md) describes how to run
-the tests, try the detector on a video and train it on your own coop.
+the tests, try the detector on a video and train it on a specific coop.
 
 ## License
 

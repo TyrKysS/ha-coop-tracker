@@ -1,12 +1,12 @@
-"""Živý náhled detekce nad videem nebo kamerou, bez Home Assistantu.
+"""Live preview of the detection on a video or camera, without Home Assistant.
 
     .venv/bin/python tools/preview.py video.mp4
     .venv/bin/python tools/preview.py video.mp4 --model data/model.onnx --threshold 0.5
-    .venv/bin/python tools/preview.py 0                      # webkamera
-    .venv/bin/python tools/preview.py rtsp://uzivatel:heslo@adresa/stream
+    .venv/bin/python tools/preview.py 0                      # webcam
+    .venv/bin/python tools/preview.py rtsp://user:password@address/stream
 
-Zónu nakreslíte tažením myši. Pamatuje se zvlášť pro každý zdroj.
-Klávesy: mezerník = pauza, + / - = práh detekce, c = smazat zónu, q / Esc = konec.
+Drag to draw the zone. It is remembered separately for each source.
+Keys: space = pause, + / - = threshold, c = clear the zone, q / Esc = quit.
 """
 
 import argparse
@@ -32,7 +32,7 @@ DATA = ROOT / "data"  # ignored by git
 ZONES = DATA / "preview_zones.json"
 WINDOW = "Coop Tracker"
 GREEN, ORANGE, YELLOW, WHITE = (90, 220, 90), (60, 130, 255), (60, 210, 255), (255, 255, 255)
-STATES = {"all": "Všechny v zóně", "some": "Jen část v zóně", "none": "Žádná v zóně"}
+STATES = {"all": "All in the zone", "some": "Only some in the zone", "none": "None in the zone"}
 
 
 class FileSource:
@@ -162,13 +162,13 @@ def draw(frame, hens, zone, args, note):
         text(img, f"{hen.score:.0%}", x + 4, y + 18, 0.5, color)
     if zone:
         x, y = rect(zone, YELLOW, 2)
-        text(img, "zóna", x + 4, max(y - 6, 14), 0.5, YELLOW)
+        text(img, "zone", x + 4, max(y - 6, 14), 0.5, YELLOW)
         state = roost_state(inside, len(hens), args.expected)
         text(img, STATES[state], 12, 30, 0.9, GREEN if state == "all" else WHITE)
-        text(img, f"V zóně {inside}, vidím {len(hens)}", 12, 62)
+        text(img, f"{inside} in the zone, {len(hens)} visible", 12, 62)
     else:
-        text(img, "Nakreslete zónu tažením myši", 12, 30, 0.8, YELLOW)
-        text(img, f"Vidím {len(hens)}", 12, 62)
+        text(img, "Drag to draw the zone", 12, 30, 0.8, YELLOW)
+        text(img, f"{len(hens)} visible", 12, 62)
     text(img, note, 12, h - 12, 0.5)
     return img
 
@@ -181,7 +181,7 @@ def load_detector(cpu, model):
         version = hashlib.sha256(model.read_bytes()).hexdigest()[:12]
         cache = DATA / "coreml-cache" / version
         cache.mkdir(parents=True, exist_ok=True)
-        print("Načítám model, poprvé to trvá asi 20 sekund…", flush=True)
+        print("Loading the model, the first time takes about 20 seconds…", flush=True)
         options = {"ModelFormat": "MLProgram", "ModelCacheDirectory": str(cache)}
         providers = [("CoreMLExecutionProvider", options), "CPUExecutionProvider"]
         return Detector(0, providers, model)
@@ -192,30 +192,30 @@ def main():
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("source", help="video, číslo kamery nebo adresa streamu")
-    parser.add_argument("--expected", type=int, default=0, help="počet slepic (0 = neznámý)")
-    parser.add_argument("--threshold", type=float, default=0.2, help="práh detekce")
-    parser.add_argument("--model", type=Path, default=MODEL, help="vlastní model .onnx")
-    parser.add_argument("--overlap", type=float, default=0.5, help="část slepice v zóně")
-    parser.add_argument("--width", type=int, default=1280, help="největší šířka okna")
-    parser.add_argument("--cpu", action="store_true", help="počítat jen na CPU jako doplněk")
+    parser.add_argument("source", help="video, camera number or stream URL")
+    parser.add_argument("--expected", type=int, default=0, help="number of hens (0 = unknown)")
+    parser.add_argument("--threshold", type=float, default=0.2, help="detection threshold")
+    parser.add_argument("--model", type=Path, default=MODEL, help="custom .onnx model")
+    parser.add_argument("--overlap", type=float, default=0.5, help="part of the hen in the zone")
+    parser.add_argument("--width", type=int, default=1280, help="maximum window width")
+    parser.add_argument("--cpu", action="store_true", help="use only the CPU, like the app does")
     args = parser.parse_args()
 
     is_file = Path(args.source).is_file()
     if not is_file and not args.source.isdigit() and "://" not in args.source:
-        sys.exit(f"Soubor neexistuje: {args.source}")
+        sys.exit(f"The file does not exist: {args.source}")
     if not args.model.is_file():
-        sys.exit(f"Model neexistuje: {args.model}")
+        sys.exit(f"The model does not exist: {args.model}")
     DATA.mkdir(exist_ok=True)
     detector = load_detector(args.cpu, args.model)
     capture = cv2.VideoCapture(int(args.source) if args.source.isdigit() else args.source)
     if not capture.isOpened():
-        sys.exit("Zdroj nejde otevřít. U webkamery povolte Terminálu přístup ke kameře.")
+        sys.exit("The source cannot be opened. For a webcam, allow the terminal to access the camera.")
     source = FileSource(capture) if is_file else LiveSource(capture)
 
     first = source.read()
     if first is None:
-        sys.exit("Zdroj neposílá obraz.")
+        sys.exit("The source sends no picture.")
     top, bottom, left, right = area = picture_area(first)
     name = str(Path(args.source).resolve()) if is_file else args.source
     editor = ZoneEditor(f"{name} {area}")
@@ -229,7 +229,7 @@ def main():
         if not frozen:
             frame = source.read()
             if frame is None:
-                print("Obraz skončil.")
+                print("The video has ended.")
                 break
             frame = frame[top:bottom, left:right]
             h, w = frame.shape[:2]
@@ -244,7 +244,7 @@ def main():
             hens = detector.detect_image(image, args.threshold)
             took, stale = time.monotonic() - started, False
 
-        note = f"práh {args.threshold:.0%} (+/-)   detekce {took * 1000:.0f} ms"
+        note = f"threshold {args.threshold:.0%} (+/-)   detection {took * 1000:.0f} ms"
         if paused:
             note += "   PAUZA"
         cv2.imshow(WINDOW, draw(frame, hens, editor.draft or editor.zone, args, note))

@@ -1,9 +1,9 @@
-name: Detection result from your coop
+name: Detection result from another coop
 description: Hens are missed or counted twice, or it works well with other hens
 body:
   - type: markdown
     attributes:
-      value: The detector was trained on four reddish-brown hens in one coop. Reports from other coops, good or bad, help to improve it. You can write in English or Czech.
+      value: The detector was trained on four reddish-brown hens in one coop. Reports from other coops, good or bad, help to improve it.
   - type: input
     id: hens
     attributes:

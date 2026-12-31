@@ -1,3 +1,5 @@
+from datetime import time
+
 import pytest
 
 from coop.logic import (
@@ -6,9 +8,11 @@ from coop.logic import (
     SOME,
     Debouncer,
     Detection,
+    in_window,
     in_zone,
     one_box_per_hen,
     roost_state,
+    seconds_until,
 )
 from coop.output import OPTIONS, helper_language
 from coop.settings import Settings, load, save
@@ -68,11 +72,35 @@ def test_debounce_ignores_flicker():
         {"zone": [0.5, 0.5, 0.2, 0.2]},
         {"interval": 0},
         {"expected": "3"},
+        {"active_from": "16:00"},
+        {"active_from": "16:00", "active_to": "16:00"},
+        {"active_from": "16:00", "active_to": "24:00"},
     ],
 )
 def test_settings_reject(bad):
     with pytest.raises(ValueError):
         Settings.parse(bad)
+
+
+@pytest.mark.parametrize(
+    ("now", "start", "end", "active"),
+    [
+        (time(3), "", "", True),
+        (time(15, 59, 59), "16:00", "18:00", False),
+        (time(16), "16:00", "18:00", True),
+        (time(18), "16:00", "18:00", False),
+        (time(23), "22:00", "01:00", True),
+        (time(0, 30), "22:00", "01:00", True),
+        (time(12), "22:00", "01:00", False),
+    ],
+)
+def test_in_window(now, start, end, active):
+    assert in_window(now, start, end) == active
+
+
+def test_seconds_until():
+    assert seconds_until(time(15, 59, 30), "16:00") == 30
+    assert seconds_until(time(23, 0), "01:00") == 7200
 
 
 def test_helper_language():
@@ -82,6 +110,7 @@ def test_helper_language():
 
 
 def test_settings_roundtrip(tmp_path):
-    s = Settings.parse({"camera": "camera.kurnik_1", "zone": [0, 0, 0.5, 0.5]})
+    s = Settings.parse({"camera": "camera.kurnik_1", "zone": [0, 0, 0.5, 0.5],
+                        "active_from": "16:00", "active_to": "18:00"})
     save(tmp_path / "s.json", s)
     assert load(tmp_path / "s.json") == s

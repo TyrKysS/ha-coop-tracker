@@ -20,6 +20,8 @@ class Settings:
     threshold: float = 0.2  # minimum detection score
     min_overlap: float = 0.5  # share of the hen that must be inside the zone
     checks: int = 3  # equal results in a row needed to change state
+    active_from: str = ""  # HH:MM in local time, both empty = watch all the time
+    active_to: str = ""
 
     @classmethod
     def parse(cls, data: Any) -> "Settings":
@@ -43,6 +45,20 @@ class Settings:
                 raise ValueError(f"{key} must be an entity from {domain}")
             return value
 
+        def clock(key: str) -> str:
+            value = data.get(key, "")
+            if not isinstance(value, str) or (
+                value and not re.fullmatch(r"([01][0-9]|2[0-3]):[0-5][0-9]", value)
+            ):
+                raise ValueError(f"{key} must be a time as HH:MM")
+            return value
+
+        active_from, active_to = clock("active_from"), clock("active_to")
+        if bool(active_from) != bool(active_to) or (
+            active_from and active_from == active_to
+        ):
+            raise ValueError("active_from and active_to must be two different times")
+
         zone = data.get("zone")
         if zone is not None:
             if (
@@ -64,6 +80,8 @@ class Settings:
             threshold=number("threshold", float, 0.05, 0.95),
             min_overlap=number("min_overlap", float, 0.05, 1),
             checks=number("checks", int, 1, 60),
+            active_from=active_from,
+            active_to=active_to,
         )
 
     def to_dict(self) -> dict[str, Any]:
