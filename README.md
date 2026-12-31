@@ -9,8 +9,6 @@
 
 Detects whether hens are on the roost, using a camera in the coop.
 
-**English** | [Čeština](README.cs.md)
-
 ## About
 
 In the evening hens go to roost on their own. Before the coop door closes or the
@@ -30,7 +28,7 @@ Assistant. What happens next is up to the automations that use it.
 - **Simple result**: one helper with four values: `All on roost`, `Some on roost`,
   `None on roost` and `Unknown`.
 - **Any camera** that is available in Home Assistant as a `camera` entity.
-- **Web interface** for choosing the camera and drawing the zone, in English and Czech.
+- **Web interface** for choosing the camera and drawing the zone.
 - **Custom model**: the detector can be trained on a specific coop and uploaded in the web
   interface.
 - **Few dependencies**: no MQTT broker, cloud account or graphics card is needed.

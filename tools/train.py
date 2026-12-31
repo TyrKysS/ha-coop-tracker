@@ -1,4 +1,4 @@
-"""Dotrénuje detektor na zkontrolovaných snímcích z data/dataset.
+"""Trains the detector on the checked pictures from data/dataset.
 
 uv run --python 3.13 --with torch,torchvision,transformers,scipy,opencv-python,pillow,numpy \
     tools/train.py --out data/model
@@ -107,11 +107,11 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--epochs", type=int, default=14)
-    parser.add_argument("--exclude", type=Path, help="JSON se seznamem vynechaných snímků")
+    parser.add_argument("--exclude", type=Path, help="JSON with a list of pictures to leave out")
     args = parser.parse_args()
     exclude = set(json.loads(args.exclude.read_text())) if args.exclude else set()
     items = load(exclude)
-    print(f"{len(items)} snímků", flush=True)
+    print(f"{len(items)} pictures", flush=True)
     train(items, args.epochs).save_pretrained(args.out)
 
 

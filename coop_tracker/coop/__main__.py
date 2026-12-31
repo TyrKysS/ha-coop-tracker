@@ -12,7 +12,7 @@ from aiohttp import web
 
 from . import homeassistant
 from .models import MAX_SIZE, ModelStore
-from .output import HELPER_NAMES, OPTIONS, HelperOutput, helper_language
+from .output import HELPER_NAME, OPTIONS, HelperOutput, helper_language
 from .settings import Settings
 from .tracker import Tracker
 
@@ -77,14 +77,10 @@ async def choices(request: web.Request) -> web.Response:
 
 async def create_helper(request: web.Request) -> web.Response:
     http = request.app[HTTP]
-    language = request.query.get("language", "en")
-    if language not in OPTIONS:
-        raise web.HTTPBadRequest
-    name = HELPER_NAMES[language]
     entity_id = await homeassistant.create_helper(
-        http, name, list(OPTIONS[language].values())
+        http, HELPER_NAME, list(OPTIONS["en"].values())
     )
-    return web.json_response({"id": entity_id, "name": name})
+    return web.json_response({"id": entity_id, "name": HELPER_NAME})
 
 
 async def put_settings(request: web.Request) -> web.Response:

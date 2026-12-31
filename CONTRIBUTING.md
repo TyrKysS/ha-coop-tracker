@@ -8,10 +8,10 @@ Bug reports, ideas and pull requests are welcome. Please
 | Path | Contents |
 | --- | --- |
 | `coop_tracker/` | The app itself |
-| `coop_tracker/DOCS.md` | Documentation shown in Home Assistant (English and Czech) |
-| `tools/` | Testing on video and training (Czech messages) |
+| `coop_tracker/DOCS.md` | Documentation shown in Home Assistant |
+| `tools/` | Testing on video and training |
 | `tests/` | Unit tests |
-| `docs/PLAN.md` | Decisions and future plans (Czech) |
+| `docs/PLAN.md` | Decisions and future plans |
 
 ## Run the tests
 

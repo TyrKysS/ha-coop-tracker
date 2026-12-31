@@ -1,20 +1,20 @@
-"""Příprava snímků pro dotrénování. Vše zůstává lokálně ve složce data/.
+"""Prepares pictures for training. Everything stays local in data/.
 
     .venv/bin/python tools/dataset.py prepare video.mp4 --hens 4
     .venv/bin/python tools/dataset.py check
 
-`prepare` vybere z videa různorodé snímky a předkreslí rámečky.
-`check` je postupně ukáže ke kontrole. Každá slepice má mít právě jeden rámeček
-kolem celého viditelného těla.
+`prepare` chooses varied frames from the video and suggests boxes.
+`check` shows them one by one for correction. Every hen should have exactly one box
+around its whole visible body.
 
-Ovládání kontroly:
-    tažení myší        nový rámeček
-    pravé tlačítko     smazat rámeček pod kurzorem
-    mezerník / Enter   snímek je v pořádku, další
-    b                  zpět
-    k                  převzít rámečky z předchozího snímku
-    x                  snímek vyřadit
-    q / Esc            konec (vše je průběžně uložené)
+Controls:
+    drag               new box
+    right button       delete the box under the cursor
+    space / Enter      the picture is correct, next
+    b                  back
+    k                  take the boxes from the previous picture
+    x                  leave the picture out
+    q / Esc            quit (everything is saved continuously)
 """
 
 import argparse
@@ -33,7 +33,7 @@ from coop.logic import Detection, one_box_per_hen
 
 DATASET = DATA / "dataset"
 LABELS = DATASET / "labels.json"
-WINDOW = "Kontrola snimku"
+WINDOW = "Check pictures"
 WORKERS = 4
 WIDTH = 1280
 CANDIDATE_SCORE = 0.1
@@ -56,7 +56,7 @@ def read_frames(video, indices):
     probe.set(cv2.CAP_PROP_POS_FRAMES, indices[len(indices) // 2])
     ok, frame = probe.read()
     if not ok:
-        sys.exit("Video nejde přečíst.")
+        sys.exit("The video cannot be read.")
     top, bottom, left, right = picture_area(frame)
 
     def part(chunk):
@@ -88,8 +88,8 @@ def varied(frames):
         if last is None or (np.abs(thumb - last) > 20).mean() > 0.01:
             kept.append(frame)
             last = thumb
-    print(f"Vyřazeno {int(foreign.sum())} cizích a {len(frames) - int(foreign.sum()) - len(kept)} "
-          f"skoro stejných snímků, zbývá {len(kept)}.")
+    print(f"Left out {int(foreign.sum())} foreign and {len(frames) - int(foreign.sum()) - len(kept)} "
+          f"nearly identical frames, {len(kept)} remain.")
     return kept
 
 
@@ -110,9 +110,9 @@ def prepare(args):
     probe = cv2.VideoCapture(video)
     total, fps = probe.get(cv2.CAP_PROP_FRAME_COUNT), probe.get(cv2.CAP_PROP_FPS)
     if not probe.isOpened() or not total or not fps:
-        sys.exit(f"Video nejde otevřít: {args.video}")
+        sys.exit(f"The video cannot be opened: {args.video}")
     indices = np.arange(0, total - fps * args.skip_end, fps * args.every).astype(int)
-    print(f"Čtu {len(indices)} snímků…", flush=True)
+    print(f"Reading {len(indices)} frames…", flush=True)
     frames = varied(list(read_frames(video, indices)))
 
     detector = load_detector(False, args.model)
@@ -150,8 +150,8 @@ def prepare(args):
         }
         added += 1
     save(labels)
-    print(f"Přidáno {added} snímků, z toho nejistých {sum(unsure[n] for n in chosen)}. "
-          f"Celkem v sadě: {len(labels)}.")
+    print(f"Added {added} pictures, {sum(unsure[n] for n in chosen)} of them uncertain. "
+          f"Total in the dataset: {len(labels)}.")
 
 
 class Checker:
@@ -223,19 +223,19 @@ class Checker:
             x1, y1, x2, y2 = (int(v * s) for v, s in zip(box, (w, h, w, h)))
             cv2.rectangle(img, (x1, y1), (x2, y2), color, 2)
         done = sum(x["status"] != "new" for x in self.labels.values())
-        status = {"new": "ke kontrole", "ok": "v pořádku", "skip": "vyřazeno"}[self.item["status"]]
-        text(img, f"Rámečků: {len(self.item['boxes'])}", 12, h + 32, 0.9,
+        status = {"new": "to check", "ok": "correct", "skip": "left out"}[self.item["status"]]
+        text(img, f"Boxes: {len(self.item['boxes'])}", 12, h + 32, 0.9,
              YELLOW if self.item["unsure"] else WHITE)
         text(img, f"{self.n + 1}/{len(self.names)}   {status}   hotovo {done}", 230, h + 30)
-        text(img, "myš = přidat   pravé tl. = smazat   mezerník = OK   b = zpět   "
-                  "k = převzít předchozí   x = vyřadit   q = konec", 12, h + 62, 0.5)
+        text(img, "drag = add   right button = delete   space = OK   b = back   "
+                  "k = take previous   x = leave out   q = quit", 12, h + 62, 0.5)
         return img
 
 
 def check(_):
     labels = load()
     if not labels:
-        sys.exit("Sada je prázdná, nejdřív spusťte prepare.")
+        sys.exit("The dataset is empty, run prepare first.")
     checker = Checker(labels)
     cv2.namedWindow(WINDOW, cv2.WINDOW_AUTOSIZE)
     cv2.setMouseCallback(WINDOW, checker.mouse)
@@ -245,7 +245,7 @@ def check(_):
         if name != shown:
             frame = cv2.imread(str(DATASET / "images" / name))
             if frame is None:
-                sys.exit(f"Chybí snímek {name}")
+                sys.exit(f"Picture {name} is missing")
             checker.size, shown = (frame.shape[1], frame.shape[0]), name
         cv2.imshow(WINDOW, checker.draw(frame))
         key = cv2.waitKey(20) & 0xFF
@@ -254,8 +254,8 @@ def check(_):
         checker.key(key)
     cv2.destroyAllWindows()
     counts = [x["status"] for x in labels.values()]
-    print(f"V pořádku {counts.count('ok')}, vyřazeno {counts.count('skip')}, "
-          f"zbývá {counts.count('new')}.")
+    print(f"Correct {counts.count('ok')}, left out {counts.count('skip')}, "
+          f"remaining {counts.count('new')}.")
 
 
 def main():
@@ -263,15 +263,15 @@ def main():
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     commands = parser.add_subparsers(required=True)
-    p = commands.add_parser("prepare", help="vybrat snímky z videa")
+    p = commands.add_parser("prepare", help="choose frames from a video")
     p.add_argument("video")
-    p.add_argument("--hens", type=int, required=True, help="kolik slepic je v kurníku")
-    p.add_argument("--count", type=int, default=150, help="kolik snímků vybrat")
-    p.add_argument("--every", type=float, default=6, help="rozestup v sekundách")
-    p.add_argument("--model", type=Path, default=MODEL, help="model .onnx pro návrh rámečků")
-    p.add_argument("--skip-end", type=float, default=15, help="kolik sekund konce vynechat")
+    p.add_argument("--hens", type=int, required=True, help="number of hens in the coop")
+    p.add_argument("--count", type=int, default=150, help="number of frames to choose")
+    p.add_argument("--every", type=float, default=6, help="spacing in seconds")
+    p.add_argument("--model", type=Path, default=MODEL, help=".onnx model that suggests the boxes")
+    p.add_argument("--skip-end", type=float, default=15, help="seconds to skip at the end")
     p.set_defaults(run=prepare)
-    commands.add_parser("check", help="zkontrolovat rámečky").set_defaults(run=check)
+    commands.add_parser("check", help="check the boxes").set_defaults(run=check)
     args = parser.parse_args()
     args.run(args)
 

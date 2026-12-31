@@ -4,7 +4,7 @@ labels: [bug]
 body:
   - type: markdown
     attributes:
-      value: English and Czech are both welcome. Issues are public, so remove tokens, addresses and anything private from logs and pictures.
+      value: Issues are public, so remove tokens, addresses and anything private from logs and pictures.
   - type: textarea
     id: problem
     attributes:

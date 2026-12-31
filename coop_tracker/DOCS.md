@@ -1,9 +1,5 @@
 # Coop Tracker
 
-*Česká verze následuje za anglickou.*
-
-# English
-
 ## How it works
 
 ```
@@ -17,27 +13,26 @@ camera in HA ──snapshot──> hen detector ──> zone and count ──> c
    wrong detection does not trigger anything.
 5. The state is written to a dropdown helper (`input_select`).
 
-| English helper | Czech helper | Meaning |
-| --- | --- | --- |
-| `All on roost` | `Všechny na bidle` | All hens are in the zone |
-| `Some on roost` | `Část na bidle` | At least one hen is in the zone, but not all |
-| `None on roost` | `Žádná na bidle` | No hen is in the zone |
-| `Unknown` | `Neznámý` | The camera or the app is not working, the state is still being determined, or it is outside the watched hours |
+| State | Meaning |
+| --- | --- |
+| `All on roost` | All hens are in the zone |
+| `Some on roost` | At least one hen is in the zone, but not all |
+| `None on roost` | No hen is in the zone |
+| `Unknown` | The camera or the app is not working, the state is still being determined, or it is outside the watched hours |
 
-The app creates the helper in the current language of the web interface. Switching to
-another language later does not change the values, so existing automations keep working.
+Helpers created by an older version with Czech values keep working, and the app writes the Czech
+values to them.
 
 "All" is deliberately strict, because it may close a door. The camera must see no hen
 outside the zone, and the zone must contain at least as many hens as the entered number.
 
 ## Setup
 
-Open the web interface of the app. It follows the language of the browser, and the
-top corner has a switch between English and Czech.
+Open the web interface of the app.
 
 1. Choose the **Camera**.
 2. Click **Create helper**, or choose an existing one under *Write the state to*. Only dropdown
-   helpers that contain all four values in one language are listed.
+   helpers that contain all four values are listed.
 3. Enter the **Number of hens**.
 4. **Save**, and wait for the picture to appear.
 5. Drag a rectangle around the roost and save again. Include the whole bodies of the hens,
@@ -149,148 +144,3 @@ the case when "all" does not come in time.
 | The state never reaches "all" | Check the number of hens, and that the zone covers their whole bodies |
 | The state changes slowly | It waits for several equal results, by default 3 × 10 s. Reduce *Check interval* or *Confirmations* |
 | Writing to the helper failed | The helper was deleted or lacks one of the values. Create a new one and save |
-
-# Čeština
-
-## Jak to funguje
-
-```
-kamera v HA ──snímek──> detektor slepic ──> zóna a počet ──> potvrzení ──> helper v HA ──> vaše automatizace
-```
-
-1. Doplněk si každých několik sekund vezme snímek z entity kamery v Home Assistantu.
-2. Neuronová síť najde slepice a každou označí rámečkem.
-3. Slepice se počítá na bidle, když je v zóně dostatečná část jejího rámečku.
-4. Nový stav se musí několikrát po sobě zopakovat, takže jedna chybná detekce nic nespustí.
-5. Stav se zapíše do helperu typu *Rozbalovací nabídka* (`input_select`).
-
-| Český helper | Anglický helper | Význam |
-| --- | --- | --- |
-| `Všechny na bidle` | `All on roost` | Všechny slepice jsou v zóně |
-| `Část na bidle` | `Some on roost` | V zóně je aspoň jedna slepice, ale ne všechny |
-| `Žádná na bidle` | `None on roost` | V zóně není žádná slepice |
-| `Neznámý` | `Unknown` | Kamera nebo doplněk nefunguje, stav se teprve zjišťuje, nebo je mimo sledovaný čas |
-
-Helper se vytvoří v jazyce, který právě používáte. Pozdější přepnutí jazyka rozhraní už jeho
-hodnoty nezmění, takže vaše automatizace fungují dál.
-
-„Všechny“ je záměrně přísné, protože se podle něj mohou zavírat dvířka. Kamera nesmí vidět
-žádnou slepici mimo zónu a v zóně jich musí být aspoň tolik, kolik jste zadali.
-
-## Nastavení
-
-Otevřete webové rozhraní doplňku. Řídí se jazykem prohlížeče a v rohu ho můžete přepnout
-mezi češtinou a angličtinou.
-
-1. Vyberte **Kameru**.
-2. Klikněte na **Vytvořit helper**, nebo vyberte vlastní v poli *Kam zapisovat stav*.
-   Nabízejí se jen rozbalovací nabídky, které mají všechny čtyři hodnoty v jednom jazyce.
-3. Zadejte **Počet slepic**.
-4. Klikněte na **Uložit** a počkejte, až se objeví obraz.
-5. Tažením nakreslete obdélník kolem bidla a znovu uložte. Zahrňte celá těla slepic, ne jen
-   samotné bidlo.
-
-Slepice v zóně mají zelený rámeček, ostatní oranžový.
-
-| Nastavení | Výchozí | Význam |
-| --- | --- | --- |
-| Počet slepic | 0 | 0 znamená neznámý. „Všechny“ pak jsou jen *všechny, které kamera právě vidí* |
-| Citlivost detekce | 20 % | Nejnižší přijatá jistota. Nižší hodnota najde víc slepic, ale i víc omylů |
-| Část slepice v zóně | 50 % | Jak velká část rámečku slepice musí být v zóně |
-| Interval kontroly | 10 s | Čas mezi kontrolami |
-| Potvrzení změny | 3 | Kolik shodných výsledků za sebou změní stav |
-| Sledovat jen v čase | prázdné | Kdy se slepice sledují, v časovém pásmu Home Assistantu. Čas může přesahovat půlnoc. Prázdné znamená pořád |
-
-Mimo sledovaný čas doplněk z kamery nic nestahuje, jen jeden snímek po spuštění nebo po uložení
-nastavení, abyste mohli nakreslit zónu. V létě chodí slepice na bidlo jindy než v zimě, proto
-čas během roku upravte.
-
-**Pokud ovládáte dvířka, počet slepic vždy vyplňte.** S nulou doplněk nepozná, že některá
-slepice v záběru chybí.
-
-## Vlastní model
-
-Doplněk obsahuje obecný model, který se neučil na slepicích snímaných shora. Na počítači ho
-můžete dotrénovat na snímcích z vlastního kurníku podle
-[CONTRIBUTING.md](https://github.com/TyrKysS/ha-coop-tracker/blob/main/CONTRIBUTING.md#train-on-a-specific-coop)
-a výsledný soubor `.onnx` nahrát ve webovém rozhraní v části **Model**.
-
-- Doplněk soubor nejdřív vyzkouší. Když nejde použít, zůstane dosavadní model.
-- Nový model se použije hned, bez restartu. Než se stav znovu potvrdí, je `Neznámý`.
-- Potom zkontrolujte rámečky a *Citlivost detekce*. Dotrénovanému modelu obvykle vyhovuje
-  vyšší hodnota, asi 50 %.
-- Aktualizace doplňku model nesmaže a model je součástí zálohy doplňku (asi 40 MB).
-- **Vrátit výchozí model** smaže nahraný soubor z doplňku, proto si nechte kopii.
-
-Podporované jsou jen modely z `tools/export_model.py`, ne jiné modely ONNX.
-
-## Použití výsledku
-
-Příklad zavře dvířka, když jsou po západu slunce všechny slepice deset minut na bidle.
-Podmínka se šablonou kontroluje, že je hodnota čerstvá:
-
-```yaml
-triggers:
-  - trigger: state
-    entity_id: input_select.slepice_na_bidle
-    to: "Všechny na bidle"
-    for: "00:10:00"
-conditions:
-  - condition: sun
-    after: sunset
-  - condition: template
-    value_template: >
-      {{ now() - states.input_select.slepice_na_bidle.last_reported < timedelta(minutes=3) }}
-actions:
-  - action: cover.close_cover
-    target:
-      entity_id: cover.kurnik_dvirka
-```
-
-Nebo si nechte poslat notifikaci na mobil. Spouštěče a podmínky nechte a vyměňte jen akce.
-Název svého telefonu najdete v Home Assistantu v nabídce akcí:
-
-```yaml
-actions:
-  - action: notify.mobile_app_muj_telefon
-    data:
-      title: Kurník
-      message: Všechny slepice jsou na bidle.
-```
-
-Při výpadku kamery i při řádném zastavení doplněk zapíše `Neznámý`. Když ale spadne nebo
-přijde o napájení, zůstane v helperu poslední hodnota. Doplněk ji proto asi jednou za minutu
-zapisuje znovu a `last_reported` ukazuje, jak je stará.
-
-V Node-RED použijte uzel *events: state* nad stejným helperem.
-
-## Omezení
-
-**Nespoléhejte na doplněk jako na jedinou ochranu zvířat.** Než mu svěříte dvířka, porovnávejte
-několik večerů počty se skutečností a přidejte upozornění pro případ, že stav „všechny“
-včas nenastane.
-
-- **Výchozí model je obecný.** Slepice natěsnané u sebe a snímané shora často přehlédne nebo
-  jich započítá víc jako jednu. V záznamu z jednoho kurníku spočítal čtyři slepice natěsnané
-  na bidle správně v 39 % snímků.
-- **Dotrénování pomáhá, ale jen pro váš kurník.** Zkušební model naučený na snímcích z téhož
-  kurníku dosáhl na části záznamu, kterou neviděl, 91 %. U čtyř slepic natěsnaných v bedně a
-  kolem ní měl i pozdější model jen 42 % a na cizích fotografiích dělal víc chyb než výchozí.
-- **Chyby jdou oběma směry.** Slepice těsně u sebe se mohou započítat jako jedna a jedna
-  slepice občas dvakrát.
-- **Noční vidění je nespolehlivé.** V jednom kurníku s infračervenou kamerou doplněk dokázal
-  najít všechny čtyři slepice, ale když seděly těsně u sebe, stav přeskakoval mezi „všechny“
-  a „část“. Přesnost není změřená.
-- **Jedna kamera a jedna zóna.** Zóna je obdélník.
-- **Slepice se nerozlišují.** Doplněk je počítá, ale neví, která je která.
-
-## Řešení potíží
-
-| Potíž | Co s tím |
-| --- | --- |
-| Slepice nemají rámeček | Snižte *Citlivost detekce*, zkontrolujte ostrost a světlo |
-| Slepic se počítá moc | Zvyšte *Citlivost detekce*, nebo dotrénujte vlastní model |
-| Nahraný model nejde použít | Exportujte ho znovu přes `tools/export_model.py` a nahrajte. Do té doby běží výchozí model |
-| Stav „všechny“ nikdy nenastane | Zkontrolujte počet slepic a zda zóna zahrnuje celá jejich těla |
-| Stav se mění pomalu | Čeká se na několik shodných výsledků, výchozí je 3 × 10 s. Zkraťte *Interval kontroly* nebo snižte *Potvrzení změny* |
-| Zápis do helperu selhal | Helper byl smazán nebo mu chybí některá hodnota. Vytvořte nový a uložte |
